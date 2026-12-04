@@ -128,6 +128,9 @@ describe("ContractId", () => {
     const emi3 = ContractId.parseStrict(ContractIdStandards.EMI3, "NL-TNM-C00122045-K");
     expect(emi3.convertTo(ContractIdStandards.DIN).toString()).toBe("NL-TNM-012204-5");
     expect(emi3.convertTo(ContractIdStandards.ISO).toString()).toBe("NL-TNM-C00122045-K");
+    expect(emi3.convertTo(ContractIdStandards.ISO).convertTo(ContractIdStandards.EMI3)).toEqual(
+      emi3,
+    );
   });
 
   it("exposes provider party id", () => {
