@@ -174,6 +174,11 @@ already is (`java = "25"`, `node = "26"`). Minor and patch updates of the tools 
 - Renovate `matchPackageNames` matches the registry `packageName`, not the `depName` shown in PR
   titles: Scala 3 is `depName` `scala` but `packageName` `org.scala-lang:scala3-library_3`. Use
   `matchDepNames` for rules keyed on the short name.
+- `ts/` is handled by the `bun` manager, which supersedes `npm` because of `ts/bun.lock`; JS rules
+  list both managers. `@vitest/coverage-v8` is ignored by `bun` and proposed by a regex manager
+  whose custom datasource (`vite-plus-vitest`) maps each stable `vite-plus` release to the Vitest
+  version it bundles; the `vite-plus` group puts both in one branch, so `bun.lock` is regenerated
+  with both.
 
 Scala version policy (2.13 + the Scala 3 LTS only, enforced by an `allowedVersions` rule) is
 documented in `scala/AGENTS.md`; specs2 is capped below 5 because 5.x is published for Scala 3 only.

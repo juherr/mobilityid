@@ -53,26 +53,33 @@
       "groupName": "gradle"
     },
     {
-      "matchManagers": [
-        "npm"
-      ],
+      "description": "ts/ has a bun.lock, so the bun manager handles ts/package.json (it supersedes npm); every JS rule lists both.",
+      "matchManagers": ["npm", "bun"],
       "groupName": "typescript-npm"
     },
     {
-      "description": "Vite+ pins the Vitest version it bundles; a coverage provider on another version is refused at startup (`vp test --coverage`). Bump @vitest/coverage-v8 by hand, in the same change as the vite-plus update that moves the bundled Vitest.",
-      "matchManagers": ["npm"],
-      "matchPackageNames": ["@vitest/coverage-v8"],
+      "description": "Vite+ pins the Vitest version it bundles and refuses a coverage provider on another version (`vp test --coverage`). The registry version of @vitest/coverage-v8 is ignored; the custom.vite-plus-vitest datasource proposes the Vitest version a vite-plus release bundles instead.",
+      "matchManagers": ["npm", "bun"],
+      "matchDepNames": ["@vitest/coverage-v8"],
       "enabled": false
     },
     {
+      "description": "One branch for vite-plus and the coverage provider matching its bundled Vitest, so bun.lock is regenerated with both. No major/minor split: a vite-plus minor may move Vitest a major.",
+      "matchManagers": ["npm", "bun", "custom.regex"],
+      "matchDepNames": ["vite-plus", "@vitest/coverage-v8"],
+      "groupName": "vite-plus",
+      "separateMajorMinor": false
+    },
+    {
       "description": "TypeScript 6 is the supported baseline (devDependency, release build, consumer smoke); TypeScript 7 is exercised by the `ts-next` job of ci-ts.yml only. Lift the range when the baseline moves.",
-      "matchManagers": ["npm"],
-      "matchPackageNames": ["typescript"],
+      "matchManagers": ["npm", "bun"],
+      "matchDepNames": ["typescript"],
       "allowedVersions": "<7"
     },
     {
       "matchManagers": [
-        "npm"
+        "npm",
+        "bun"
       ],
       "matchDepTypes": [
         "devDependencies"
@@ -109,6 +116,15 @@
   "customManagers": [
     {
       "customType": "regex",
+      "description": "@vitest/coverage-v8 follows the Vitest version bundled by vite-plus (see customDatasources).",
+      "managerFilePatterns": ["/^ts/package\\.json$/"],
+      "matchStrings": ["\"@vitest/coverage-v8\":\\s*\"(?<currentValue>[^\"]+)\""],
+      "depNameTemplate": "@vitest/coverage-v8",
+      "datasourceTemplate": "custom.vite-plus-vitest",
+      "versioningTemplate": "npm"
+    },
+    {
+      "customType": "regex",
       "managerFilePatterns": [
         "/^\\.github/workflows/.+\\.ya?ml$/"
       ],
@@ -117,5 +133,14 @@
         "# renovate: datasource=(?<datasource>[a-z-]+) depName=(?<depName>[^\\s]+)\\s+run: go run [^@\\s]+@(?<currentValue>v[0-9.]+)"
       ]
     }
-  ]
+  ],
+  "customDatasources": {
+    "vite-plus-vitest": {
+      "description": "One release per Vitest version bundled by a stable vite-plus release (its exact `vitest` dependency), dated by the first vite-plus release that bundles it.",
+      "defaultRegistryUrlTemplate": "https://registry.npmjs.org/vite-plus",
+      "transformTemplates": [
+        "( $stable := $keys(versions)[$not($contains($, \"-\"))]; $pairs := $stable.{ \"version\": $lookup($$.versions, $).dependencies.vitest, \"releaseTimestamp\": $lookup($$.time, $) }[version]; { \"releases\": [$distinct($pairs.version).( $v := $; { \"version\": $v, \"releaseTimestamp\": $sort($pairs[version = $v].releaseTimestamp)[0] } )], \"sourceUrl\": \"https://github.com/vitest-dev/vitest\" } )"
+      ]
+    }
+  }
 }
