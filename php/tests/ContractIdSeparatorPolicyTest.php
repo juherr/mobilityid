@@ -88,11 +88,53 @@ final class ContractIdSeparatorPolicyTest extends TestCase
         yield from self::cases('DIN', self::dinRows(), self::DIN_RENDERED);
     }
 
-    public function testDefaultEntryPointsStayLenient(): void
+    public function testDefaultEntryPointsApplyTheConsistentPolicy(): void
     {
-        self::assertSame(self::ISO_RENDERED, (string) ContractIdIso::of('NL-TNMC00122045K'));
-        self::assertSame(self::ISO_RENDERED, (string) ContractIdEmi3::opt('NLTNMC00122045-K'));
-        self::assertSame(self::DIN_RENDERED, (string) ContractIdDin::of('NL*TNM-122045*0'));
+        $this->assertConsistentRejection(
+            static fn (): ContractIdIso => ContractIdIso::of('NL-TNMC00122045K'),
+            "'NL-TNMC00122045K' does not follow the CONSISTENT separator policy for ISO 15118-1"
+        );
+        $this->assertConsistentRejection(
+            static fn (): ContractIdEmi3 => ContractIdEmi3::of('NLTNMC00122045-K'),
+            "'NLTNMC00122045-K' does not follow the CONSISTENT separator policy for EMI3"
+        );
+        $this->assertConsistentRejection(
+            static fn (): ContractIdDin => ContractIdDin::of('NL*TNM-122045*0'),
+            "'NL*TNM-122045*0' does not follow the CONSISTENT separator policy for DIN SPEC 91286"
+        );
+        self::assertNull(ContractIdIso::opt('NL-TNMC00122045K'));
+        self::assertNull(ContractIdEmi3::opt('NLTNMC00122045-K'));
+        self::assertNull(ContractIdDin::opt('NL*TNM-122045*0'));
+
+        self::assertSame(self::ISO_RENDERED, (string) ContractIdIso::of('NL-TNM-C00122045'));
+        self::assertSame(self::ISO_RENDERED, (string) ContractIdEmi3::opt('NLTNMC00122045K'));
+        self::assertSame(self::ISO_RENDERED, (string) ContractIdIso::of('NL-TNM-C00122045-K'));
+        self::assertSame(self::DIN_RENDERED, (string) ContractIdDin::of('NL*TNM*122045*0'));
+        self::assertSame(self::DIN_RENDERED, (string) ContractIdDin::opt('NL*TNM*122045*0'));
+    }
+
+    public function testExplicitLenientPolicyKeepsTheOldBehaviour(): void
+    {
+        self::assertSame(self::ISO_RENDERED, (string) ContractIdIso::of('NL-TNMC00122045K', SeparatorPolicy::Lenient));
+        self::assertSame(self::ISO_RENDERED, (string) ContractIdEmi3::opt('NLTNMC00122045-K', SeparatorPolicy::Lenient));
+        self::assertSame(self::DIN_RENDERED, (string) ContractIdDin::of('NL*TNM-122045*0', SeparatorPolicy::Lenient));
+    }
+
+    /**
+     * @param \Closure(): AbstractContractId $parse
+     */
+    private function assertConsistentRejection(\Closure $parse, string $message): void
+    {
+        try {
+            $parse();
+        } catch (ValidationException $e) {
+            self::assertSame(ParseFailureReason::Format, $e->reason);
+            self::assertSame($message, $e->getMessage());
+
+            return;
+        }
+
+        self::fail('Expected a ValidationException');
     }
 
     /**

@@ -37,11 +37,11 @@ final readonly class ContractIdDin extends AbstractContractId implements Din
 
     /**
      * Parses `$contractIdString`, then rejects its separators with `ParseFailureReason::Format`
-     * when they break `$policy`.
+     * when they break `$policy` (default `SeparatorPolicy::Consistent`).
      *
      * @throws ValidationException
      */
-    public static function of(string $contractIdString, SeparatorPolicy $policy = SeparatorPolicy::Lenient): self
+    public static function of(string $contractIdString, SeparatorPolicy $policy = SeparatorPolicy::Consistent): self
     {
         $regex = ContractIdParser::getDinFullRegex();
         if (preg_match($regex, $contractIdString, $matches) === 1) {
@@ -75,7 +75,7 @@ final readonly class ContractIdDin extends AbstractContractId implements Din
         return new self($countryCode, $providerId, $instanceValue, $computedCheckDigit);
     }
 
-    public static function opt(string $contractIdString, SeparatorPolicy $policy = SeparatorPolicy::Lenient): ?self
+    public static function opt(string $contractIdString, SeparatorPolicy $policy = SeparatorPolicy::Consistent): ?self
     {
         try {
             return self::of($contractIdString, $policy);
