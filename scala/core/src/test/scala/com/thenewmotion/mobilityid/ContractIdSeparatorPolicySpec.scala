@@ -104,10 +104,24 @@ class ContractIdSeparatorPolicySpec extends mutable.Specification {
       Seq(Lenient, Consistent, Compact).map(_.name) must_== Seq("LENIENT", "CONSISTENT", "COMPACT")
     }
 
-    "keep the single-argument entry points lenient" in {
-      ContractId[ISO]("NL-TNMC00122045K").toString must_== "NL-TNM-C00122045-K"
-      ContractId.opt[EMI3]("NLTNMC00122045-K").map(_.toString) must beSome("NL-TNM-C00122045-K")
-      ContractId.tryParse[DIN]("NL*TNM-122045*0").map(_.toString) must beRight("NL-TNM-122045-0")
+    "apply the CONSISTENT policy in the single-argument entry points" in {
+      ContractId[ISO]("NL-TNMC00122045K") must throwA[ValidationException].like { case e: ValidationException =>
+        e.reason must_== ParseFailureReason.Format
+        e.getMessage must_== "NL-TNMC00122045K does not follow the CONSISTENT separator policy for ISO 15118-1"
+      }
+      ContractId.opt[EMI3]("NLTNMC00122045-K") must beNone
+      ContractId.tryParse[DIN]("NL*TNM-122045*0").left.map(_.message) must
+        beLeft("NL*TNM-122045*0 does not follow the CONSISTENT separator policy for DIN SPEC 91286")
+      ContractId[ISO]("NL-TNM-C00122045").toString must_== "NL-TNM-C00122045-K"
+      ContractId.opt[EMI3]("NLTNMC00122045K").map(_.toString) must beSome("NL-TNM-C00122045-K")
+      ContractId.tryParse[ISO]("NL-TNM-C00122045-K").map(_.toString) must beRight("NL-TNM-C00122045-K")
+      ContractId.tryParse[DIN]("NL*TNM*122045*0").map(_.toString) must beRight("NL-TNM-122045-0")
+    }
+
+    "keep the old behaviour under an explicit LENIENT policy" in {
+      ContractId[ISO]("NL-TNMC00122045K", Lenient).toString must_== "NL-TNM-C00122045-K"
+      ContractId.opt[EMI3]("NLTNMC00122045-K", Lenient).map(_.toString) must beSome("NL-TNM-C00122045-K")
+      ContractId.tryParse[DIN]("NL*TNM-122045*0", Lenient).map(_.toString) must beRight("NL-TNM-122045-0")
     }
   }
 }

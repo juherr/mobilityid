@@ -27,10 +27,10 @@ sealed trait SeparatorPolicy extends Product with Serializable {
 
 object SeparatorPolicy {
 
-  /** Any combination of separators the standard's format allows (the default). */
+  /** Any combination of separators the standard's format allows. */
   case object Lenient extends SeparatorPolicy { override val name = "LENIENT" }
 
-  /** No separator at all, or the same separator at every position. */
+  /** No separator at all, or the same separator at every position (the default). */
   case object Consistent extends SeparatorPolicy { override val name = "CONSISTENT" }
 
   /** No separator at all. */

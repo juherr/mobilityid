@@ -244,10 +244,11 @@ object ContractId {
   )(implicit p: ContractIdParser[T]): ContractId[T] =
     apply(CountryCode(countryCode), ProviderId(providerId), instanceValue, Some(checkDigit))
 
+  /** Parses `s` under the [[SeparatorPolicy.Consistent]] separator policy, the default. */
   def apply[T <: ContractIdStandard](s: String)(implicit p: ContractIdParser[T]): ContractId[T] =
-    apply[T](s, SeparatorPolicy.Lenient)
+    apply[T](s, SeparatorPolicy.Consistent)
 
-  /** Parses `s` like `apply[T](s)`, then rejects its separators when they break `policy`. */
+  /** Parses `s` against the standard's format, then rejects its separators when they break `policy`. */
   def apply[T <: ContractIdStandard](s: String, policy: SeparatorPolicy)(implicit
       p: ContractIdParser[T]
   ): ContractId[T] = {
@@ -286,10 +287,11 @@ object ContractId {
         (c >= 'a' && c <= 'z')
     )
 
+  /** Like `apply[T](s)`, returning the failure instead of throwing it. */
   def tryParse[T <: ContractIdStandard](s: String)(implicit
       p: ContractIdParser[T]
   ): Either[ParseFailure, ContractId[T]] =
-    tryParse[T](s, SeparatorPolicy.Lenient)
+    tryParse[T](s, SeparatorPolicy.Consistent)
 
   /** Like `tryParse[T](s)`, under the given separator policy. */
   def tryParse[T <: ContractIdStandard](s: String, policy: SeparatorPolicy)(implicit
@@ -297,8 +299,9 @@ object ContractId {
   ): Either[ParseFailure, ContractId[T]] =
     ValidationException.attempt(apply[T](s, policy))
 
+  /** Like `apply[T](s)`, returning `None` instead of throwing. */
   def opt[T <: ContractIdStandard](s: String)(implicit p: ContractIdParser[T]): Option[ContractId[T]] =
-    opt[T](s, SeparatorPolicy.Lenient)
+    opt[T](s, SeparatorPolicy.Consistent)
 
   /** Like `opt[T](s)`, under the given separator policy. */
   def opt[T <: ContractIdStandard](s: String, policy: SeparatorPolicy)(implicit
