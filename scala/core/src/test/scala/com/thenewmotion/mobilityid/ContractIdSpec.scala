@@ -133,6 +133,23 @@ class ContractIdSpec extends mutable.Specification {
           ContractId[ISO]("NL-TNM-C00122045-K")
         )
       }
+
+      "convert an EMI3-shaped ISO15118 to an EMI3, keeping its check digit" in {
+        ContractId[ISO]("NL-TNM-C00122045-K").convertTo[EMI3] must beEqualTo(
+          ContractId[EMI3]("NL-TNM-C00122045-K")
+        )
+      }
+
+      "round-trip an EMI3 through ISO15118" in {
+        val emi3 = ContractId[EMI3]("NL-TNM-C00122045-K")
+        emi3.convertTo[ISO].convertTo[EMI3] must beEqualTo(emi3)
+      }
+
+      "throw error when trying to convert a non-EMI3 ISO to EMI3 format" in {
+        ContractId[ISO]("NL-TNM-000122045-U").convertTo[EMI3] must throwA[ContractIdConversionException](
+          message = "NL-TNM-000122045-U cannot be converted to EMI3 format"
+        )
+      }
     }
 
     "should be unapplicable" in {
