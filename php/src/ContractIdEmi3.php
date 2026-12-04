@@ -53,7 +53,7 @@ final readonly class ContractIdEmi3 extends AbstractContractId implements Emi3
         string $instanceValue,
         ?string $checkDigit = null
     ): self {
-        ContractIdParser::assertInstance($instanceValue, ContractIdParser::getEmi3InstanceRegex(), 'EMI3');
+        ContractIdParser::assertEmi3Instance($instanceValue);
         $instanceValue = strtoupper($instanceValue);
         $computedCheckDigit = ContractIdParser::computeEmi3CheckDigit($countryCode->cc . $providerId->id . $instanceValue);
 

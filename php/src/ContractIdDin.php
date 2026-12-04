@@ -53,7 +53,7 @@ final readonly class ContractIdDin extends AbstractContractId implements Din
         string $instanceValue,
         ?string $checkDigit = null
     ): self {
-        ContractIdParser::assertInstance($instanceValue, ContractIdParser::getDinInstanceRegex(), 'DIN SPEC 91286');
+        ContractIdParser::assertDinInstance($instanceValue);
         $instanceValue = strtoupper($instanceValue);
         $computedCheckDigit = ContractIdParser::computeDinCheckDigit($countryCode->cc . $providerId->id . $instanceValue);
 

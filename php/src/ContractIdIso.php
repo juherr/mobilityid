@@ -53,7 +53,7 @@ final readonly class ContractIdIso extends AbstractContractId implements Iso
         string $instanceValue,
         ?string $checkDigit = null
     ): self {
-        ContractIdParser::assertInstance($instanceValue, ContractIdParser::getIsoInstanceRegex(), 'ISO 15118-1');
+        ContractIdParser::assertIsoInstance($instanceValue);
         $instanceValue = strtoupper($instanceValue);
         $computedCheckDigit = ContractIdParser::computeIsoCheckDigit($countryCode->cc . $providerId->id . $instanceValue);
 
