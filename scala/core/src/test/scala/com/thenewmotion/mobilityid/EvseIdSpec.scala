@@ -101,6 +101,10 @@ class EvseIdSpec extends mutable.Specification {
       "Reject to construct with invalid country code" in {
         EvseIdIso("ZZ*TNM*840*64878") must beNone
       }
+
+      "Return None for a well-formed EvseIdIso String with an unknown country code" in {
+        EvseIdIso("XX*TNM*E1") must beNone
+      }
     }
 
     "Parse DIN string format" should {

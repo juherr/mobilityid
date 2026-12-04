@@ -27,9 +27,12 @@ private[mobilityid] object CheckDigitIso {
   def apply(code: String): Char = applyToUpperCaseString(Ascii.toUpperCase(code))
 
   private def applyToUpperCaseString(code: String): Char = {
-    require(code.length == p1s.length, s"Code must have a length of ${p1s.length}")
-    require(code.length == p2s.length, s"Code must have a length of ${p2s.length}")
-    require(code.forall(_.isAsciiUpperOrDigit), "Code must consist of uppercase ASCII letters and digits")
+    // Same messages as `require`, with a reason code.
+    def check(condition: Boolean, message: => String): Unit =
+      if (!condition) throw new ValidationException(s"requirement failed: $message", ParseFailureReason.Format)
+    check(code.length == p1s.length, s"Code must have a length of ${p1s.length}")
+    check(code.length == p2s.length, s"Code must have a length of ${p2s.length}")
+    check(code.forall(_.isAsciiUpperOrDigit), "Code must consist of uppercase ASCII letters and digits")
 
     @annotation.tailrec
     def sumEq(ps: Array[Matrix], f: Matrix => Vec, v: Vec = Vec(0, 0), i: Int = 0): Vec =

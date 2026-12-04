@@ -31,7 +31,7 @@ private case class ProviderIdImpl(partyCode: PartyCode) extends ProviderId {
 object ProviderId {
   def isValid(id: String): Boolean = PartyCode.isValid(id)
 
-  def apply(id: String): ProviderId = ProviderIdImpl(PartyCode(id))
+  def apply(id: String): ProviderId = ProviderIdImpl(PartyCode(id, ParseFailureReason.ProviderId))
 }
 
 sealed trait CountryId {
@@ -57,8 +57,9 @@ object CountryCode {
   def apply(countryCode: String): CountryCode =
     if (isValid(countryCode)) {
       CountryCodeImpl(Ascii.toUpperCase(countryCode))
-    } else throw new IllegalArgumentException(
-      "Country Code must be valid according to ISO 3166-1 alpha-2"
+    } else throw new ValidationException(
+      "Country Code must be valid according to ISO 3166-1 alpha-2",
+      ParseFailureReason.CountryCode
     )
 
 }
@@ -80,8 +81,9 @@ object PhoneCountryCode {
   def apply(countryCode: String): PhoneCountryCode =
     if (isValid(countryCode)) {
       PhoneCountryCodeImpl(Ascii.toUpperCase(countryCode))
-    } else throw new IllegalArgumentException(
-      s"phone Country Code must start with a '+' sign and be followed by 1-3 digits. (Was: $countryCode)"
+    } else throw new ValidationException(
+      s"phone Country Code must start with a '+' sign and be followed by 1-3 digits. (Was: $countryCode)",
+      ParseFailureReason.PhoneCountryCode
     )
 
 }
@@ -112,7 +114,7 @@ object PartyId {
   def apply(partyId: String): Option[PartyId] = partyId match {
     case Regex(cc, partyCode) =>
       try
-        Some(PartyIdImpl(CountryCode(cc), PartyCode(partyCode)))
+        Some(PartyIdImpl(CountryCode(cc), PartyCode(partyCode, ParseFailureReason.ProviderId)))
       catch {
         case e: IllegalArgumentException => None
       }
@@ -148,10 +150,11 @@ private object PartyCode {
     case _ => false
   }
 
-  def apply(id: String): PartyCode =
+  def apply(id: String, reason: ParseFailureReason): PartyCode =
     if (isValid(id)) {
       PartyCodeImpl(Ascii.toUpperCase(id))
-    } else throw new IllegalArgumentException(
-      "OperatorId must have a length of 3 and be ASCII letters or digits"
+    } else throw new ValidationException(
+      "OperatorId must have a length of 3 and be ASCII letters or digits",
+      reason
     )
 }

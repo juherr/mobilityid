@@ -31,7 +31,7 @@ private case class OperatorIdIsoImpl(partyCode: PartyCode) extends OperatorIdIso
 object OperatorIdIso {
   def isValid(id: String): Boolean = PartyCode.isValid(id)
 
-  def apply(id: String): OperatorIdIso = OperatorIdIsoImpl(PartyCode(id))
+  def apply(id: String): OperatorIdIso = OperatorIdIsoImpl(PartyCode(id, ParseFailureReason.OperatorId))
 }
 
 sealed trait OperatorIdDin extends OperatorId
@@ -51,7 +51,8 @@ object OperatorIdDin {
   def apply(id: String): OperatorIdDin =
     if (isValid(id)) {
       OperatorIdDinImpl(Ascii.toUpperCase(id))
-    } else throw new IllegalArgumentException(
-      "OperatorId must have a length of 3-6 chars and be digits"
+    } else throw new ValidationException(
+      "OperatorId must have a length of 3-6 chars and be digits",
+      ParseFailureReason.OperatorId
     )
 }
