@@ -107,7 +107,7 @@ which requires a dated section for the version below and a matching file in
 - **TypeScript:** parsing (`EvseIdIso.parseStrict`, `EvseId.parse`,
   `MobilityIdParsers.parseEvseId` and their `tryParse` variants) and `EvseIdIso.fromParts` /
   `EvseId.fromParts` no longer drop a leading `E` from the power outlet id. In 0.0.1,
-  `IE*EPO*EEP7057*1` (outlet `EP70571`) and `IE*EPO*EP7057*1` (outlet `P70571`) both compacted
+  `IE*EPO*EEP7057*1` (outlet `EP7057*1`) and `IE*EPO*EP7057*1` (outlet `P7057*1`) both compacted
   to `IEEPOEP70571`; the first now renders `IEEPOEEP70571`, so the two EVSEs stay distinct
   (#108). As in Scala and Java, `("NL", "TNM", "E840*6487")` keeps
   `powerOutletId === "E840*6487"` and renders `NL*TNM*EE840*6487`. The same vectors now pin
