@@ -17,22 +17,18 @@
 package dev.juherr.mobilityid4j;
 
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 
-record PartyCode(String value) {
+/** Three-character party code shared by provider, operator and party ids; the caller names the reason. */
+final class PartyCode {
     private static final Pattern PATTERN = Pattern.compile("[A-Za-z0-9]{3}");
 
-    PartyCode {
-        if (value == null) {
-            throw new IllegalArgumentException("OperatorId must have a length of 3 and be ASCII letters or digits");
-        }
-        if (!PATTERN.matcher(value).matches()) {
-            throw new IllegalArgumentException("OperatorId must have a length of 3 and be ASCII letters or digits");
-        }
-        value = Ascii.toUpperCase(value);
-    }
+    private PartyCode() {}
 
-    @Override
-    public String toString() {
-        return value;
+    static String normalize(@Nullable String value, ParseFailureReason reason) {
+        if (value == null || !PATTERN.matcher(value).matches()) {
+            throw new ValidationException("OperatorId must have a length of 3 and be ASCII letters or digits", reason);
+        }
+        return Ascii.toUpperCase(value);
     }
 }

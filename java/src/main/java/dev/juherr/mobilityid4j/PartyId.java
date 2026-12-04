@@ -32,7 +32,7 @@ public record PartyId(CountryCode countryCode, String partyCode) {
      * Creates and validates a party identifier.
      */
     public PartyId {
-        partyCode = new PartyCode(partyCode).value();
+        partyCode = PartyCode.normalize(partyCode, ParseFailureReason.PROVIDER_ID);
     }
 
     /**

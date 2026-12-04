@@ -32,15 +32,15 @@ public record PhoneCountryCode(String value) {
      */
     public PhoneCountryCode {
         if (value == null) {
-            throw new IllegalArgumentException(
-                    "phone Country Code must start with a '+' sign and be followed by 1-3 digits. (Was: null)");
+            throw new ValidationException(
+                    "phone Country Code must start with a '+' sign and be followed by 1-3 digits. (Was: null)",
+                    ParseFailureReason.PHONE_COUNTRY_CODE);
         }
         var matcher = PATTERN.matcher(value);
         if (!matcher.matches()) {
-            throw new IllegalArgumentException(
-                    "phone Country Code must start with a '+' sign and be followed by 1-3 digits. (Was: "
-                            + value
-                            + ")");
+            throw new ValidationException(
+                    "phone Country Code must start with a '+' sign and be followed by 1-3 digits. (Was: " + value + ")",
+                    ParseFailureReason.PHONE_COUNTRY_CODE);
         }
         value = "+" + matcher.group(1);
     }

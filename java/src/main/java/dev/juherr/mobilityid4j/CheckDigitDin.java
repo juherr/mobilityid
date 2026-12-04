@@ -40,7 +40,7 @@ public final class CheckDigitDin {
             Character c = normalized.charAt(i);
             Integer lookup = TO_NUMERIC_VALUE.get(c);
             if (lookup == null) {
-                throw new IllegalArgumentException("Invalid character for DIN check digit: " + c);
+                throw new ValidationException("Invalid character for DIN check digit: " + c, ParseFailureReason.FORMAT);
             }
             values[i] = lookup;
         }

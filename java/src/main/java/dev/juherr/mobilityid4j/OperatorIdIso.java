@@ -28,7 +28,7 @@ public record OperatorIdIso(String id) implements OperatorId {
      * Creates and validates an ISO operator identifier.
      */
     public OperatorIdIso {
-        id = new PartyCode(id).value();
+        id = PartyCode.normalize(id, ParseFailureReason.OPERATOR_ID);
     }
 
     /**

@@ -29,6 +29,7 @@ import org.jspecify.annotations.Nullable;
  * @param value normalized uppercase country code value
  */
 public record CountryCode(String value) {
+    private static final String MESSAGE = "Country Code must be valid according to ISO 3166-1 alpha-2";
     private static final Pattern PATTERN = Pattern.compile("[A-Za-z]{2}");
     private static final Set<String> ISO_COUNTRIES =
             Arrays.stream(Locale.getISOCountries()).collect(Collectors.toUnmodifiableSet());
@@ -40,14 +41,14 @@ public record CountryCode(String value) {
      */
     public CountryCode {
         if (value == null) {
-            throw new IllegalArgumentException("Country Code must be valid according to ISO 3166-1 alpha-2");
+            throw new ValidationException(MESSAGE, ParseFailureReason.COUNTRY_CODE);
         }
         if (!PATTERN.matcher(value).matches()) {
-            throw new IllegalArgumentException("Country Code must be valid according to ISO 3166-1 alpha-2");
+            throw new ValidationException(MESSAGE, ParseFailureReason.COUNTRY_CODE);
         }
         var normalized = Ascii.toUpperCase(value);
         if (!ISO_COUNTRIES.contains(normalized)) {
-            throw new IllegalArgumentException("Country Code must be valid according to ISO 3166-1 alpha-2");
+            throw new ValidationException(MESSAGE, ParseFailureReason.COUNTRY_CODE);
         }
         value = normalized;
     }

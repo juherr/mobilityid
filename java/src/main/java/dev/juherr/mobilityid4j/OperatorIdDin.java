@@ -32,10 +32,12 @@ public record OperatorIdDin(String id) implements OperatorId {
      */
     public OperatorIdDin {
         if (id == null) {
-            throw new IllegalArgumentException("OperatorId must have a length of 3-6 chars and be digits");
+            throw new ValidationException(
+                    "OperatorId must have a length of 3-6 chars and be digits", ParseFailureReason.OPERATOR_ID);
         }
         if (!PATTERN.matcher(id).matches()) {
-            throw new IllegalArgumentException("OperatorId must have a length of 3-6 chars and be digits");
+            throw new ValidationException(
+                    "OperatorId must have a length of 3-6 chars and be digits", ParseFailureReason.OPERATOR_ID);
         }
     }
 

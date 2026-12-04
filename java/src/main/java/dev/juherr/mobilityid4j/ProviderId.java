@@ -28,7 +28,7 @@ public record ProviderId(String id) {
      * Creates and validates a provider identifier.
      */
     public ProviderId {
-        id = new PartyCode(id).value();
+        id = PartyCode.normalize(id, ParseFailureReason.PROVIDER_ID);
     }
 
     /**
