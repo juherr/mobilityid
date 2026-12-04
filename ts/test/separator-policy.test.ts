@@ -164,4 +164,27 @@ describe("ContractId separator policy", () => {
       "Unknown separator policy STRICT",
     );
   });
+
+  it.each(["STRICT", "toString", "constructor"])(
+    "rejects the unknown policy %s before parsing, even an input the format rejects",
+    (name) => {
+      const unknown = name as SeparatorPolicy;
+      const entryPoints = [
+        () => ContractId.parseStrict(ContractIdStandards.EMI3, "not a contract id", unknown),
+        () => ContractId.tryParse(ContractIdStandards.EMI3, "not a contract id", unknown),
+        () => ContractId.parse(ContractIdStandards.EMI3, "not a contract id", unknown),
+      ];
+      for (const call of entryPoints) {
+        let thrown: unknown;
+        try {
+          call();
+        } catch (error) {
+          thrown = error;
+        }
+        expect(thrown).toBeInstanceOf(TypeError);
+        expect(thrown).not.toBeInstanceOf(ValidationError);
+        expect((thrown as Error).message).toBe(`Unknown separator policy ${name}`);
+      }
+    },
+  );
 });

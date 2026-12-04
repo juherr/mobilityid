@@ -22,11 +22,7 @@ import { CountryCode } from "./country-code.js";
 import { type ParseResult, ValidationError, attempt, valueOrNull } from "./parse-result.js";
 import { PartyId } from "./party-id.js";
 import { ProviderId } from "./provider-id.js";
-import {
-  SeparatorPolicies,
-  type SeparatorPolicy,
-  followsSeparatorPolicy,
-} from "./separator-policy.js";
+import { SeparatorPolicies, type SeparatorPolicy, separatorRule } from "./separator-policy.js";
 
 type Parser = Readonly<{
   instanceRegex: RegExp;
@@ -129,19 +125,21 @@ export class ContractId {
 
   /**
    * Parses `raw` under `standard`, then rejects its separators with the `format` reason when they
-   * break `policy` (default `LENIENT`). An unknown policy throws a plain `TypeError`.
+   * break `policy` (default `LENIENT`). An unknown policy throws a plain `TypeError` before any
+   * parsing.
    */
   public static parseStrict(
     standard: ContractIdStandard,
     raw: string,
     policy: SeparatorPolicy = SeparatorPolicies.LENIENT,
   ): ContractId {
+    const followsPolicy = separatorRule(policy);
     const parser = parsers[standard];
     const match = parser.fullRegex.exec(raw);
     if (!match || match[1] === undefined || match[2] === undefined || match[3] === undefined) {
       throw new ValidationError(`${raw} is not a valid Contract Id for ${parser.name}`);
     }
-    if (!followsSeparatorPolicy(raw, policy, match[4] === undefined ? 2 : 3)) {
+    if (!followsPolicy(raw, match[4] === undefined ? 2 : 3)) {
       throw new ValidationError(
         `${raw} does not follow the ${policy} separator policy for ${parser.name}`,
       );

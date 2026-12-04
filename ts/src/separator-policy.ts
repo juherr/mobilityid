@@ -32,25 +32,33 @@ export type SeparatorPolicy = (typeof SeparatorPolicies)[keyof typeof SeparatorP
 
 /**
  * Whether the separators of `raw`, an input the full pattern of its standard already matched,
- * follow `policy`; `positions` is 3 when a check digit was given, 2 otherwise.
+ * follow a policy; `positions` is 3 when a check digit was given, 2 otherwise.
  *
  * @internal
  */
-export function followsSeparatorPolicy(
-  raw: string,
-  policy: SeparatorPolicy,
-  positions: number,
-): boolean {
-  const separators = raw.replace(/[A-Za-z0-9]/g, "");
-  switch (policy) {
-    case SeparatorPolicies.LENIENT:
-      return true;
-    case SeparatorPolicies.CONSISTENT:
-      // The same separator at every position, or none.
-      return separators.length === 0 || separators === separators.charAt(0).repeat(positions);
-    case SeparatorPolicies.COMPACT:
-      return separators.length === 0;
-    default:
-      throw new TypeError(`Unknown separator policy ${String(policy)}`);
+export type SeparatorRule = (raw: string, positions: number) => boolean;
+
+const separatorsOf = (raw: string): string => raw.replace(/[A-Za-z0-9]/g, "");
+
+const rules: Readonly<Record<SeparatorPolicy, SeparatorRule>> = {
+  LENIENT: () => true,
+  // The same separator at every position, or none.
+  CONSISTENT: (raw, positions) => {
+    const separators = separatorsOf(raw);
+    return separators.length === 0 || separators === separators.charAt(0).repeat(positions);
+  },
+  COMPACT: (raw) => separatorsOf(raw).length === 0,
+};
+
+/**
+ * The rule of `policy`; an unknown policy is a programming error and throws a plain `TypeError`
+ * (not a `ValidationError`), so callers resolve it before parsing anything.
+ *
+ * @internal
+ */
+export function separatorRule(policy: SeparatorPolicy): SeparatorRule {
+  if (!Object.hasOwn(rules, policy)) {
+    throw new TypeError(`Unknown separator policy ${String(policy)}`);
   }
+  return rules[policy];
 }
