@@ -42,7 +42,8 @@ sealed trait ContractIdParser[T <: ContractIdStandard] {
     val r = InstanceRegex
     s match {
       case r(_) =>
-      case _ => throw new IllegalArgumentException(s"$s is not a valid instance value for $name format")
+      case _ =>
+        throw new ValidationException(s"$s is not a valid instance value for $name format", ParseFailureReason.Instance)
     }
   }
 }
@@ -128,7 +129,7 @@ object ContractIdConverter {
         val dinInstance = b.instanceValue.substring(2, 8)
         val dinCheck = b.instanceValue.substring(8, 9).charAt(0)
         ContractId[DIN](b.countryCode, b.providerId, dinInstance, Some(dinCheck))
-      } else throw new IllegalStateException(s"$b cannot be converted to ${DINParser.name} format")
+      } else throw new ContractIdConversionException(s"$b cannot be converted to ${DINParser.name} format")
   }
 
   @deprecated("Use EMI3 instead of ISO format when converting to DIN", "0.18.0")
@@ -138,7 +139,7 @@ object ContractIdConverter {
         val dinInstance = b.instanceValue.substring(2, 8)
         val dinCheck = b.instanceValue.substring(8, 9).charAt(0)
         ContractId[DIN](b.countryCode, b.providerId, dinInstance, Some(dinCheck))
-      } else throw new IllegalStateException(s"$b cannot be converted to ${DINParser.name} format")
+      } else throw new ContractIdConversionException(s"$b cannot be converted to ${DINParser.name} format")
   }
 
   @deprecated("Use EMI3 instead of ISO format when converting from DIN", "0.18.0")
@@ -194,7 +195,10 @@ object ContractId {
     val computedCheckDigit = p.computeCheckDigit(cc.toString + providerId.id + instanceValue)
     checkDigit.foreach { c =>
       if (c != computedCheckDigit)
-        throw new IllegalArgumentException(s"Given check digit '$c' is not equal to computed '$computedCheckDigit'")
+        throw new ValidationException(
+          s"Given check digit '$c' is not equal to computed '$computedCheckDigit'",
+          ParseFailureReason.CheckDigit
+        )
     }
 
     ContractIdImpl[T](cc, providerId, instanceValue, computedCheckDigit)
@@ -238,9 +242,14 @@ object ContractId {
           apply(country, prov, instance, check.head)
         } else
           apply(country, prov, instance)
-      case x => throw new IllegalArgumentException(s"$x is not a valid Contract Id for ${p.name}")
+      case x => throw new ValidationException(s"$x is not a valid Contract Id for ${p.name}", ParseFailureReason.Format)
     }
   }
+
+  def tryParse[T <: ContractIdStandard](s: String)(implicit
+      p: ContractIdParser[T]
+  ): Either[ParseFailure, ContractId[T]] =
+    ValidationException.attempt(apply[T](s))
 
   def opt[T <: ContractIdStandard](s: String)(implicit p: ContractIdParser[T]): Option[ContractId[T]] =
     Try(apply[T](s)).toOption

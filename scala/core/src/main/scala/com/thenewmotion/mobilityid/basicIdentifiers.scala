@@ -31,7 +31,9 @@ private case class ProviderIdImpl(partyCode: PartyCode) extends ProviderId {
 object ProviderId {
   def isValid(id: String): Boolean = PartyCode.isValid(id)
 
-  def apply(id: String): ProviderId = ProviderIdImpl(PartyCode(id))
+  def apply(id: String): ProviderId = ProviderIdImpl(PartyCode(id, ParseFailureReason.ProviderId))
+
+  def tryParse(id: String): Either[ParseFailure, ProviderId] = ValidationException.attempt(apply(id))
 }
 
 sealed trait CountryId {
@@ -57,10 +59,13 @@ object CountryCode {
   def apply(countryCode: String): CountryCode =
     if (isValid(countryCode)) {
       CountryCodeImpl(Ascii.toUpperCase(countryCode))
-    } else throw new IllegalArgumentException(
-      "Country Code must be valid according to ISO 3166-1 alpha-2"
+    } else throw new ValidationException(
+      "Country Code must be valid according to ISO 3166-1 alpha-2",
+      ParseFailureReason.CountryCode
     )
 
+  def tryParse(countryCode: String): Either[ParseFailure, CountryCode] =
+    ValidationException.attempt(apply(countryCode))
 }
 
 sealed trait PhoneCountryCode extends CountryId
@@ -80,10 +85,13 @@ object PhoneCountryCode {
   def apply(countryCode: String): PhoneCountryCode =
     if (isValid(countryCode)) {
       PhoneCountryCodeImpl(Ascii.toUpperCase(countryCode))
-    } else throw new IllegalArgumentException(
-      s"phone Country Code must start with a '+' sign and be followed by 1-3 digits. (Was: $countryCode)"
+    } else throw new ValidationException(
+      s"phone Country Code must start with a '+' sign and be followed by 1-3 digits. (Was: $countryCode)",
+      ParseFailureReason.PhoneCountryCode
     )
 
+  def tryParse(countryCode: String): Either[ParseFailure, PhoneCountryCode] =
+    ValidationException.attempt(apply(countryCode))
 }
 
 /**
@@ -109,14 +117,13 @@ private case class PartyIdImpl(countryCode: CountryCode, party: PartyCode) exten
 object PartyId {
   private val Regex = s"([A-Za-z]{2})[-*]?${PartyCode.Regex}".r
 
-  def apply(partyId: String): Option[PartyId] = partyId match {
+  def apply(partyId: String): Option[PartyId] = tryParse(partyId).toOption
+
+  /** Fails with `format` when the shape is wrong, else with the reason of the country or party code. */
+  def tryParse(partyId: String): Either[ParseFailure, PartyId] = partyId match {
     case Regex(cc, partyCode) =>
-      try
-        Some(PartyIdImpl(CountryCode(cc), PartyCode(partyCode)))
-      catch {
-        case e: IllegalArgumentException => None
-      }
-    case _ => None
+      ValidationException.attempt(PartyIdImpl(CountryCode(cc), PartyCode(partyCode, ParseFailureReason.ProviderId)))
+    case _ => Left(ParseFailure(s"Invalid party ID: $partyId", ParseFailureReason.Format))
   }
 
   def apply(countryCode: CountryCode, providerId: ProviderId): PartyId = providerId match {
@@ -148,10 +155,11 @@ private object PartyCode {
     case _ => false
   }
 
-  def apply(id: String): PartyCode =
+  def apply(id: String, reason: ParseFailureReason): PartyCode =
     if (isValid(id)) {
       PartyCodeImpl(Ascii.toUpperCase(id))
-    } else throw new IllegalArgumentException(
-      "OperatorId must have a length of 3 and be ASCII letters or digits"
+    } else throw new ValidationException(
+      "OperatorId must have a length of 3 and be ASCII letters or digits",
+      reason
     )
 }
