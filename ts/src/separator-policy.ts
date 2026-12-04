@@ -18,8 +18,8 @@
  * How strictly `ContractId` parsing treats the optional separators between country code,
  * provider id, instance and check digit. A rejected input fails with the `format` reason.
  *
- * - `LENIENT`: any combination of separators the standard's format allows (the default).
- * - `CONSISTENT`: no separator at all, or the same separator at every position.
+ * - `LENIENT`: any combination of separators the standard's format allows.
+ * - `CONSISTENT`: no separator at all, or the same separator at every position (the default).
  * - `COMPACT`: no separator at all.
  */
 export const SeparatorPolicies = {

@@ -110,7 +110,7 @@ export class ContractId {
   public static tryParse(
     standard: ContractIdStandard,
     raw: string,
-    policy: SeparatorPolicy = SeparatorPolicies.LENIENT,
+    policy: SeparatorPolicy = SeparatorPolicies.CONSISTENT,
   ): ParseResult<ContractId> {
     return attempt(() => ContractId.parseStrict(standard, raw, policy));
   }
@@ -118,20 +118,20 @@ export class ContractId {
   public static parse(
     standard: ContractIdStandard,
     raw: string,
-    policy: SeparatorPolicy = SeparatorPolicies.LENIENT,
+    policy: SeparatorPolicy = SeparatorPolicies.CONSISTENT,
   ): ContractId | null {
     return valueOrNull(ContractId.tryParse(standard, raw, policy));
   }
 
   /**
    * Parses `raw` under `standard`, then rejects its separators with the `format` reason when they
-   * break `policy` (default `LENIENT`). An unknown policy throws a plain `TypeError` before any
+   * break `policy` (default `CONSISTENT`). An unknown policy throws a plain `TypeError` before any
    * parsing.
    */
   public static parseStrict(
     standard: ContractIdStandard,
     raw: string,
-    policy: SeparatorPolicy = SeparatorPolicies.LENIENT,
+    policy: SeparatorPolicy = SeparatorPolicies.CONSISTENT,
   ): ContractId {
     const followsPolicy = separatorRule(policy);
     const parser = parsers[standard];

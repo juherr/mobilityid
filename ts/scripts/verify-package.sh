@@ -71,8 +71,9 @@ try {
 } catch (error) {
   if (!(error instanceof ValidationError) || error.reason !== "id-type") throw error;
 }
-// The separator policy is opt-in: the default stays lenient, COMPACT refuses any separator.
-if (ContractId.parse(ContractIdStandards.ISO, "NL-TNM000122045U") === null) throw new Error("default policy must stay lenient");
+// The default separator policy is CONSISTENT, LENIENT is opt-in, COMPACT refuses any separator.
+if (ContractId.parse(ContractIdStandards.ISO, "NL-TNM000122045U") !== null) throw new Error("default policy must be CONSISTENT");
+if (ContractId.parse(ContractIdStandards.ISO, "NL-TNM000122045U", SeparatorPolicies.LENIENT) === null) throw new Error("LENIENT must accept mixed separators");
 const compact = ContractId.tryParse(ContractIdStandards.ISO, "NL-TNM-000122045-U", SeparatorPolicies.COMPACT);
 if (compact.ok || compact.reason !== "format") throw new Error("unexpected COMPACT outcome " + JSON.stringify(compact));
 console.log("@juherr/mobilityid consumer smoke (node): OK", String(strict), String(evse));

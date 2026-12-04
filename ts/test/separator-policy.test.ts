@@ -144,14 +144,44 @@ describe("ContractId separator policy", () => {
     },
   );
 
-  it("keeps the existing entry points lenient", () => {
-    expect(ContractId.parseStrict(ContractIdStandards.ISO, "NL-TNMC00122045K").toString()).toBe(
+  it("applies the CONSISTENT policy in the default entry points", () => {
+    let thrown: unknown;
+    try {
+      ContractId.parseStrict(ContractIdStandards.ISO, "NL-TNMC00122045K");
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(ValidationError);
+    expect((thrown as ValidationError).reason).toBe("format");
+    expect((thrown as ValidationError).message).toBe(
+      "NL-TNMC00122045K does not follow the CONSISTENT separator policy for ISO 15118-1",
+    );
+    expect(ContractId.parse(ContractIdStandards.EMI3, "NLTNMC00122045-K")).toBeNull();
+    expect(ContractId.tryParse(ContractIdStandards.DIN, "NL*TNM-122045*0")).toEqual({
+      ok: false,
+      error: "NL*TNM-122045*0 does not follow the CONSISTENT separator policy for DIN SPEC 91286",
+      reason: "format",
+    });
+
+    expect(ContractId.parseStrict(ContractIdStandards.ISO, "NL-TNM-C00122045").toString()).toBe(
       "NL-TNM-C00122045-K",
     );
-    expect(ContractId.parse(ContractIdStandards.EMI3, "NLTNMC00122045-K")?.toString()).toBe(
+    expect(ContractId.parse(ContractIdStandards.EMI3, "NLTNMC00122045K")?.toString()).toBe(
       "NL-TNM-C00122045-K",
     );
-    expect(ContractId.tryParse(ContractIdStandards.DIN, "NL*TNM-122045*0").ok).toBe(true);
+    expect(ContractId.tryParse(ContractIdStandards.ISO, "NL-TNM-C00122045-K").ok).toBe(true);
+    expect(ContractId.tryParse(ContractIdStandards.DIN, "NL*TNM*122045*0").ok).toBe(true);
+  });
+
+  it("keeps the old behaviour under an explicit LENIENT policy", () => {
+    const lenient = SeparatorPolicies.LENIENT;
+    expect(
+      ContractId.parseStrict(ContractIdStandards.ISO, "NL-TNMC00122045K", lenient).toString(),
+    ).toBe("NL-TNM-C00122045-K");
+    expect(
+      ContractId.parse(ContractIdStandards.EMI3, "NLTNMC00122045-K", lenient)?.toString(),
+    ).toBe("NL-TNM-C00122045-K");
+    expect(ContractId.tryParse(ContractIdStandards.DIN, "NL*TNM-122045*0", lenient).ok).toBe(true);
   });
 
   it("rejects an unknown policy as a programming error", () => {
