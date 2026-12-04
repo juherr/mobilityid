@@ -155,38 +155,28 @@ Before finalizing a change, an agent should:
 
 ## Renovate Configuration Notes
 
-### mise.toml Version Format
+### mise.toml
 
-The project uses simplified version formats in `mise.toml`:
-- **Java/Node**: major only (`21`, `24`)
-- **sbt/gradle/php/go**: major.minor (`2.0`, `9.7`, `8.4`, `1.26`)
+`mise.toml` is updated by Renovate's built-in `mise` manager, which writes the version it proposes
+as is: full versions for most tools (`sbt = "2.1.2"`, `go = "1.27.4"`), major only where the pin
+already is (`java = "25"`, `node = "26"`). Minor and patch updates of the tools are grouped in one
+`mise-tools` PR; majors come one per PR.
 
-This is enforced via `extractVersionTemplate` and `autoReplaceStringTemplate` in the customManager configuration in `.github/renovate.json`:
+- `mise.toml` pins the local toolchain only. The CI workflows pin their own matrices (JDK 21/25,
+  Go 1.26.x/1.27.x, PHP 8.4/8.5, Node), so a `mise.toml` change triggers only `ci-ts` (its ISO
+  3166-1 generator runs on the mise JDK) and `ci-workflows`. Run the touched workspaces' gates
+  locally before merging one.
+- `php` stays on 8.4, the minimum supported version (`config.platform.php` in
+  `php/composer.json`); a package rule caps it.
+- An earlier regex custom manager rewrote the pins as `X.Y` through the `asdf` datasource. Renovate
+  no longer knows that datasource ("Unknown datasource asdf" on the Dependency Dashboard), so the
+  manager was removed.
+- Renovate `matchPackageNames` matches the registry `packageName`, not the `depName` shown in PR
+  titles: Scala 3 is `depName` `scala` but `packageName` `org.scala-lang:scala3-library_3`. Use
+  `matchDepNames` for rules keyed on the short name.
 
-**Custom Manager (for mise.toml):**
-```json
-{
-  "customType": "regex",
-  "managerFilePatterns": ["/(^|/)mise\\.toml$/"],
-  "matchStrings": ["(?<depName>[A-Za-z0-9_.-]+)\\s*=\\s*\"(?<currentValue>[^\"]+)\""],
-  "datasourceTemplate": "asdf",
-  "versioningTemplate": "loose",
-  "extractVersionTemplate": "^(?:openjdk-)?(?<version>\\d+(?:\\.\\d+)?)",
-  "autoReplaceStringTemplate": "{{depName}} = \"{{#if (equals depName 'java')}}{{newMajor}}{{else if (equals depName 'node')}}{{newMajor}}{{else}}{{newMajor}}.{{newMinor}}{{/if}}\""
-}
-```
-
-**Consequences:**
-- Patch updates (e.g., 2.0.9 → 2.0.10) will NOT trigger PRs for mise.toml
-- Minor updates (e.g., 2.0 → 2.1) WILL trigger PRs and write X.Y format (not X.Y.Z)
-- Major updates (e.g., 21 → 25) WILL trigger PRs and write X format for java/node, X.Y for others
-- Major-only tools (Java/Node) will track major updates in `mise.toml`
-- Build files keep full versions: `scala/project/build.properties` → `sbt.version=2.0.9`
-- mise automatically uses the latest patch version available for the specified X.Y
-- The `extractVersionTemplate` regex handles both regular versions and openjdk-prefixed versions
-- The `autoReplaceStringTemplate` controls what format Renovate writes back to the file
-
-Scala version policy (2.13 + the Scala 3 LTS only) is documented in `scala/AGENTS.md`.
+Scala version policy (2.13 + the Scala 3 LTS only, enforced by an `allowedVersions` rule) is
+documented in `scala/AGENTS.md`; specs2 is capped below 5 because 5.x is published for Scala 3 only.
 
 ## Notes for Future Agents
 
