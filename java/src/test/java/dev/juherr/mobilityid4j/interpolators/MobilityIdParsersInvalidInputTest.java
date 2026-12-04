@@ -18,6 +18,7 @@ package dev.juherr.mobilityid4j.interpolators;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.juherr.mobilityid4j.ParseResult;
 import java.util.function.Function;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
@@ -71,5 +72,56 @@ class MobilityIdParsersInvalidInputTest {
     void returnsNullForInvalidValue(Case c) {
         assertThat(c.parser().apply(c.valid())).isNotNull();
         assertThat(c.parser().apply(c.invalid())).isNull();
+    }
+
+    record TryCase(String name, Function<String, ParseResult<?>> parser, String valid, String invalid) {}
+
+    static Stream<Arguments> tryParsers() {
+        return Stream.of(
+                        new TryCase(
+                                "tryParseContractIdIso",
+                                MobilityIdParsers::tryParseContractIdIso,
+                                "NL-TNM-000722345-X",
+                                "NL-TNM-000722345-Y"),
+                        new TryCase(
+                                "tryParseContractIdDin",
+                                MobilityIdParsers::tryParseContractIdDin,
+                                "NL-TNM-722345-8",
+                                "NL-TNM-722345-9"),
+                        new TryCase(
+                                "tryParseContractIdEmi3",
+                                MobilityIdParsers::tryParseContractIdEmi3,
+                                "NL-TNM-C00722345-N",
+                                "NL-TNM-000722345-X"),
+                        new TryCase(
+                                "tryParseEvseId",
+                                MobilityIdParsers::tryParseEvseId,
+                                "NL*TNM*E840*6487",
+                                "NL*TNM*840*6487"),
+                        new TryCase(
+                                "tryParseEvseIdIso",
+                                MobilityIdParsers::tryParseEvseIdIso,
+                                "NL*TNM*E840*6487",
+                                "+49*810*000*438"),
+                        new TryCase(
+                                "tryParseEvseIdDin",
+                                MobilityIdParsers::tryParseEvseIdDin,
+                                "+49*810*000*438",
+                                "NL*TNM*E840*6487"),
+                        new TryCase("tryParseProviderId", MobilityIdParsers::tryParseProviderId, "ABC", "ABCD"),
+                        new TryCase("tryParseCountryCode", MobilityIdParsers::tryParseCountryCode, "NL", "XX"),
+                        new TryCase(
+                                "tryParsePhoneCountryCode", MobilityIdParsers::tryParsePhoneCountryCode, "+31", "+3A"),
+                        new TryCase("tryParseOperatorIdIso", MobilityIdParsers::tryParseOperatorIdIso, "TNM", "TN*M"),
+                        new TryCase("tryParseOperatorIdDin", MobilityIdParsers::tryParseOperatorIdDin, "456", "45A"),
+                        new TryCase("tryParsePartyId", MobilityIdParsers::tryParsePartyId, "NL-TNM", "NLTNMA"))
+                .map(c -> Arguments.of(Named.of(c.name(), c)));
+    }
+
+    @ParameterizedTest
+    @MethodSource("tryParsers")
+    void returnsFailureForInvalidValue(TryCase c) {
+        assertThat(c.parser().apply(c.valid())).isInstanceOf(ParseResult.Success.class);
+        assertThat(c.parser().apply(c.invalid())).isInstanceOf(ParseResult.Failure.class);
     }
 }

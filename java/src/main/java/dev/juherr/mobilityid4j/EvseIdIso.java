@@ -16,6 +16,7 @@
  */
 package dev.juherr.mobilityid4j;
 
+import java.util.Objects;
 import java.util.Optional;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
@@ -80,6 +81,33 @@ public record EvseIdIso(CountryCode countryCode, OperatorIdIso operatorId, Strin
         } catch (IllegalArgumentException e) {
             return null;
         }
+    }
+
+    /**
+     * Parses an ISO EVSE identifier.
+     *
+     * @param evseId raw EVSE ID
+     * @return parsed ISO EVSE ID
+     * @throws ValidationException with the reason of the failing component when the starred form
+     *     tells it apart, {@link ParseFailureReason#FORMAT} otherwise
+     */
+    public static EvseIdIso parseStrict(String evseId) {
+        var parsed = parse(evseId);
+        if (parsed != null) {
+            return parsed;
+        }
+        var failure = Objects.requireNonNull(EvseParseFailure.iso(evseId));
+        throw new ValidationException(failure.message(), failure.reason());
+    }
+
+    /**
+     * Parses an ISO EVSE identifier, reporting why it is invalid instead of throwing.
+     *
+     * @param evseId raw EVSE ID
+     * @return the ISO EVSE ID, or the failure {@link #parseStrict(String)} would throw
+     */
+    public static ParseResult<EvseIdIso> tryParse(@Nullable String evseId) {
+        return ParseAttempt.attempt(evseId, EvseIdIso::parseStrict);
     }
 
     static Optional<EvseValidationError> validate(String countryCode, String operatorId, String powerOutletId) {

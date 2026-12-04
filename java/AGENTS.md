@@ -39,7 +39,7 @@ examples are in `README.md`. Run every command below from `java/`.
 - Keep APIs idiomatic Java; prefer local `var` only when the inferred type is obvious at a glance.
 - Mirror the Scala shape: strict factories throw `IllegalArgumentException`, forgiving parsers
   return `@Nullable T` and never throw (never `Optional`, for Kotlin interop), immutable value types, canonical `toString()`.
-- A new parser family gets a row in `ParseInvalidInputTest` (strict throws / tolerant null on the same invalid input).
+- A new parser family gets a row in `ParseInvalidInputTest` (strict throws, tolerant returns null, `tryParse` fails with the strict message and reason, on the same invalid input).
 - Formatting is not negotiable: run `spotlessApply` before finishing; NullAway errors are build failures.
 - Any new task or plugin must stay configuration-cache compatible (`dependencyCheckAnalyze` is the only opt-out).
 - Add a jqwik property when a behavior holds for a whole input class (round trips, algorithm invariants), an example test for known vectors.

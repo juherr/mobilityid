@@ -16,6 +16,7 @@
  */
 package dev.juherr.mobilityid4j;
 
+import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
 /** Common EVSE identifier contract across supported formats. */
@@ -67,5 +68,34 @@ public sealed interface EvseId permits EvseIdIso, EvseIdDin {
             return iso;
         }
         return EvseIdDin.parse(evseId);
+    }
+
+    /**
+     * Parses an EVSE ID string in either ISO or DIN form, ISO first.
+     *
+     * @param evseId raw EVSE ID
+     * @return parsed EVSE ID
+     * @throws ValidationException naming both the ISO and the DIN failure, with the reason of the
+     *     format the input looks like: ISO for a leading letter, DIN for a leading {@code +} or
+     *     digit, {@link ParseFailureReason#FORMAT} otherwise
+     */
+    static EvseId parseStrict(String evseId) {
+        var parsed = parse(evseId);
+        if (parsed != null) {
+            return parsed;
+        }
+        var failure = Objects.requireNonNull(EvseParseFailure.any(evseId));
+        throw new ValidationException(failure.message(), failure.reason());
+    }
+
+    /**
+     * Parses an EVSE ID string in either ISO or DIN form, reporting why it is invalid instead of
+     * throwing.
+     *
+     * @param evseId raw EVSE ID
+     * @return the EVSE ID, or the failure {@link #parseStrict(String)} would throw
+     */
+    static ParseResult<EvseId> tryParse(@Nullable String evseId) {
+        return ParseAttempt.attempt(evseId, EvseId::parseStrict);
     }
 }

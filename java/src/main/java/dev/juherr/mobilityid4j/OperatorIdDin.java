@@ -68,6 +68,16 @@ public record OperatorIdDin(String id) implements OperatorId {
         }
     }
 
+    /**
+     * Parses a DIN operator identifier, reporting why it is invalid instead of throwing.
+     *
+     * @param id candidate operator ID
+     * @return the operator ID, or the failure {@link #of(String)} would throw
+     */
+    public static ParseResult<OperatorIdDin> tryParse(@Nullable String id) {
+        return ParseAttempt.attempt(id, OperatorIdDin::of);
+    }
+
     @Override
     public String toString() {
         return id;

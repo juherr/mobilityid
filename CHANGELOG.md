@@ -40,6 +40,13 @@ which requires a dated section for the version below and a matching file in
   `IllegalArgumentException` with the same `reason`; contract id conversions throw
   `ContractIdConversionException`, an `IllegalStateException` with the `Unconvertible` reason.
   Existing `catch` blocks keep working; the table is in `scala/README.md`.
+- **Java:** `tryParse` on every identifier (`ContractId.tryParse(standard, raw)`) and
+  `MobilityIdParsers.tryParseX`, returning a sealed `ParseResult<T>` (`Success` or `Failure`
+  with the strict message and a `ParseFailureReason` whose `code()` is the TypeScript code);
+  new strict `parseStrict` on `EvseIdIso`, `EvseIdDin`, `EvseId` and `PartyId`. Strict
+  factories throw `ValidationException` (an `IllegalArgumentException`) and `convertTo` throws
+  `ContractIdConversionException` (an `IllegalStateException`), both carrying `reason()`;
+  existing messages are unchanged (#94).
 
 - **Repository:** the dependency review of pull requests, Java graph included, is now computed
   from `main` for every pull request (forks and Dependabot included) and published as the

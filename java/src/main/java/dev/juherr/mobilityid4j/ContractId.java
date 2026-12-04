@@ -133,6 +133,18 @@ public final class ContractId {
         }
     }
 
+    /**
+     * Parses an identifier for a specific standard, reporting why it is invalid instead of throwing.
+     *
+     * @param standard identifier standard
+     * @param raw contract ID string
+     * @return the contract ID, or the failure {@link #parseStrict(ContractIdStandard, String)} would
+     *     throw
+     */
+    public static ParseResult<ContractId> tryParse(ContractIdStandard standard, @Nullable String raw) {
+        return ParseAttempt.attempt(raw, value -> parseStrict(standard, value));
+    }
+
     private static ContractId of(
             ContractIdStandard standard,
             CountryCode countryCode,

@@ -79,6 +79,32 @@ public record PartyId(CountryCode countryCode, String partyCode) {
     }
 
     /**
+     * Parses a party identifier from compact or separated representation.
+     *
+     * @param raw candidate party ID
+     * @return parsed party ID
+     * @throws ValidationException with reason {@link ParseFailureReason#FORMAT} when the shape is not
+     *     recognized, or the reason of the failing component
+     */
+    public static PartyId parseStrict(String raw) {
+        var matcher = PATTERN.matcher(raw);
+        if (!matcher.matches()) {
+            throw new ValidationException("Invalid party ID: " + raw, ParseFailureReason.FORMAT);
+        }
+        return new PartyId(CountryCode.of(matcher.group(1)), matcher.group(2));
+    }
+
+    /**
+     * Parses a party identifier, reporting why it is invalid instead of throwing.
+     *
+     * @param raw candidate party ID
+     * @return the party ID, or the failure {@link #parseStrict(String)} would throw
+     */
+    public static ParseResult<PartyId> tryParse(@Nullable String raw) {
+        return ParseAttempt.attempt(raw, PartyId::parseStrict);
+    }
+
+    /**
      * Returns compact representation without separators.
      *
      * @return compact party ID

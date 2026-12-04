@@ -72,6 +72,16 @@ public record PhoneCountryCode(String value) {
         }
     }
 
+    /**
+     * Parses a phone country code, reporting why it is invalid instead of throwing.
+     *
+     * @param value candidate phone country code
+     * @return the phone country code, or the failure {@link #of(String)} would throw
+     */
+    public static ParseResult<PhoneCountryCode> tryParse(@Nullable String value) {
+        return ParseAttempt.attempt(value, PhoneCountryCode::of);
+    }
+
     @Override
     public String toString() {
         return value;

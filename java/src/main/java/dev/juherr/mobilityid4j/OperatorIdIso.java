@@ -58,6 +58,16 @@ public record OperatorIdIso(String id) implements OperatorId {
         }
     }
 
+    /**
+     * Parses an ISO operator identifier, reporting why it is invalid instead of throwing.
+     *
+     * @param id candidate operator ID
+     * @return the operator ID, or the failure {@link #of(String)} would throw
+     */
+    public static ParseResult<OperatorIdIso> tryParse(@Nullable String id) {
+        return ParseAttempt.attempt(id, OperatorIdIso::of);
+    }
+
     @Override
     public String toString() {
         return id;
