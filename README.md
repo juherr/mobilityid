@@ -128,13 +128,14 @@ that its ContractId "must follow the specification for EMAID in ISO/IEC 15118-2 
   hyphen) is rejected. A mixed form such as `NL-TNMC00122045K` matches neither the OCHP rule nor
   Hubject's pattern: render the id in one consistent form (`toString` or `toCompactString`)
   before sending it, or parse it under the `CONSISTENT` policy below.
-- **Hyphenated form without check digit.** OCHP's prose counts "seventeen respectively eighteen
-  characters including the optional separators", which read literally would put a trailing
-  hyphen after the instance. Its own ABNF (`<Instance> <S> <Check Digit>` with an optional check
-  digit), its list of valid examples (`DE-8AC-C12E456L89`, 16 characters) and Hubject's pattern
-  all place the third hyphen with the check digit: without a check digit the hyphenated form has
-  two hyphens (`NL-TNM-C00122045`). The parsers follow the examples, and reject a trailing hyphen
-  under every policy.
+- **Hyphenated form without check digit.** The sources disagree. OCHP's ABNF
+  (`<Instance> <S> <Check Digit>`, where the separator and the check digit are each optional) and
+  its prose ("seventeen respectively eighteen characters including the optional separators")
+  allow a trailing hyphen after the instance when there is no check digit
+  (`NL-TNM-C00122045-`, 17 characters). OCHP's own normalization regex, its list of valid
+  examples (`DE-8AC-C12E456L89`, 16 characters) and Hubject's pattern tie the third hyphen to the
+  check digit instead: without one, the hyphenated form has two hyphens (`NL-TNM-C00122045`). The
+  parsers follow the examples and Hubject, and reject a trailing hyphen under every policy.
 
 | Input | Parsed (ISO and EMI3) | Note |
 |---|---|---|
