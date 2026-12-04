@@ -41,12 +41,13 @@ const minContractIDLength = 4 // Keep for basic sanity check
 // NewContractID creates a new ContractID if the provided value is valid for the given standard.
 // Every failure wraps ErrInvalidContractID and the error of the failing part (an unknown
 // country also satisfies ErrInvalidCountryCode, a wrong check digit ErrInvalidCheckDigit, ...).
+// It applies the SeparatorPolicyConsistent separator policy, the default.
 func NewContractID(id string, standard ContractIDStandard) (*ContractID, error) {
-	return NewContractIDWithSeparatorPolicy(id, standard, SeparatorPolicyLenient)
+	return NewContractIDWithSeparatorPolicy(id, standard, SeparatorPolicyConsistent)
 }
 
-// NewContractIDWithSeparatorPolicy parses id like NewContractID, then rejects its separators
-// when they break policy, with ReasonFormat. An unknown policy value is an error too.
+// NewContractIDWithSeparatorPolicy parses id against the standard's format, then rejects its
+// separators when they break policy, with ReasonFormat. An unknown policy value is an error too.
 func NewContractIDWithSeparatorPolicy(id string, standard ContractIDStandard, policy SeparatorPolicy) (*ContractID, error) {
 	cid, err := parseContractID(id, standard, policy)
 	if err != nil {

@@ -124,7 +124,56 @@ func TestNewContractIDWithSeparatorPolicy(t *testing.T) {
 	}
 }
 
-func TestNewContractIDStaysLenient(t *testing.T) {
+func TestNewContractIDAppliesTheConsistentPolicy(t *testing.T) {
+	rejected := []struct {
+		input    string
+		standard ContractIDStandard
+	}{
+		{"NL-TNMC00122045K", ContractIDStandardISO},
+		{"NLTNMC00122045-K", ContractIDStandardEMI3},
+		{"NL*TNM-122045*0", ContractIDStandardDIN},
+	}
+	for _, tt := range rejected {
+		t.Run("rejects "+tt.input, func(t *testing.T) {
+			cid, err := NewContractID(tt.input, tt.standard)
+			if err == nil {
+				t.Fatalf("expected a failure, got %v", cid)
+			}
+			if got := reasonOf(err); got != ReasonFormat {
+				t.Errorf("reason = %q, want %q", got, ReasonFormat)
+			}
+			parser, _ := parserForStandard(tt.standard)
+			want := "invalid contract id: '" + tt.input + "': does not follow the CONSISTENT separator policy for " + parser.Name()
+			if err.Error() != want {
+				t.Errorf("message = %q, want %q", err.Error(), want)
+			}
+		})
+	}
+
+	accepted := []struct {
+		input    string
+		standard ContractIDStandard
+		want     string
+	}{
+		{"NL-TNM-C00122045", ContractIDStandardISO, "NL-TNM-C00122045-K"},
+		{"NLTNMC00122045K", ContractIDStandardEMI3, "NL-TNM-C00122045-K"},
+		{"NL-TNM-C00122045-K", ContractIDStandardISO, "NL-TNM-C00122045-K"},
+		{"NL*TNM*122045*0", ContractIDStandardDIN, "NL-TNM-122045-0"},
+	}
+	for _, tt := range accepted {
+		t.Run("accepts "+tt.input, func(t *testing.T) {
+			cid, err := NewContractID(tt.input, tt.standard)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if got := cid.String(); got != tt.want {
+				t.Errorf("String() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestExplicitLenientPolicyKeepsTheOldBehaviour(t *testing.T) {
 	tests := []struct {
 		input    string
 		standard ContractIDStandard
@@ -136,7 +185,7 @@ func TestNewContractIDStaysLenient(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.input, func(t *testing.T) {
-			cid, err := NewContractID(tt.input, tt.standard)
+			cid, err := NewContractIDWithSeparatorPolicy(tt.input, tt.standard, SeparatorPolicyLenient)
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
 			}
@@ -160,8 +209,8 @@ func TestSeparatorPolicyString(t *testing.T) {
 		}
 	}
 	var zero SeparatorPolicy
-	if zero != SeparatorPolicyLenient {
-		t.Errorf("zero value = %v, want LENIENT", zero)
+	if zero != SeparatorPolicyConsistent {
+		t.Errorf("zero value = %v, want CONSISTENT", zero)
 	}
 }
 

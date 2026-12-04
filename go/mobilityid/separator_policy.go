@@ -25,12 +25,12 @@ import "fmt"
 type SeparatorPolicy int
 
 const (
-	// SeparatorPolicyLenient accepts any combination of separators the standard's format
-	// allows. It is the zero value and the behaviour of NewContractID.
-	SeparatorPolicyLenient SeparatorPolicy = iota
 	// SeparatorPolicyConsistent accepts no separator at all, or the same separator at every
-	// position.
-	SeparatorPolicyConsistent
+	// position. It is the zero value and the behaviour of NewContractID.
+	SeparatorPolicyConsistent SeparatorPolicy = iota
+	// SeparatorPolicyLenient accepts any combination of separators the standard's format
+	// allows.
+	SeparatorPolicyLenient
 	// SeparatorPolicyCompact accepts no separator at all.
 	SeparatorPolicyCompact
 )
@@ -50,7 +50,7 @@ func (p SeparatorPolicy) String() string {
 }
 
 func (p SeparatorPolicy) known() bool {
-	return p >= SeparatorPolicyLenient && p <= SeparatorPolicyCompact
+	return p >= SeparatorPolicyConsistent && p <= SeparatorPolicyCompact
 }
 
 // follows reports whether the separators of s, an input the full regex of its standard
