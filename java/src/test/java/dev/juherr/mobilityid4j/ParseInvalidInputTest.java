@@ -119,6 +119,27 @@ class ParseInvalidInputTest {
                                 "NL-TNM-122045-0",
                                 "NL-TNM-122045-1"),
                         new Family(
+                                "ContractId ISO (CONSISTENT separators)",
+                                raw -> ContractId.parseStrict(ContractIdStandard.ISO, raw, SeparatorPolicy.CONSISTENT),
+                                raw -> ContractId.parse(ContractIdStandard.ISO, raw, SeparatorPolicy.CONSISTENT),
+                                raw -> ContractId.tryParse(ContractIdStandard.ISO, raw, SeparatorPolicy.CONSISTENT),
+                                "NL-TNM-C00122045-K",
+                                "NL-TNMC00122045-K"),
+                        new Family(
+                                "ContractId EMI3 (COMPACT separators)",
+                                raw -> ContractId.parseStrict(ContractIdStandard.EMI3, raw, SeparatorPolicy.COMPACT),
+                                raw -> ContractId.parse(ContractIdStandard.EMI3, raw, SeparatorPolicy.COMPACT),
+                                raw -> ContractId.tryParse(ContractIdStandard.EMI3, raw, SeparatorPolicy.COMPACT),
+                                "NLTNMC00122045K",
+                                "NL-TNM-C00122045-K"),
+                        new Family(
+                                "ContractId DIN (CONSISTENT separators)",
+                                raw -> ContractId.parseStrict(ContractIdStandard.DIN, raw, SeparatorPolicy.CONSISTENT),
+                                raw -> ContractId.parse(ContractIdStandard.DIN, raw, SeparatorPolicy.CONSISTENT),
+                                raw -> ContractId.tryParse(ContractIdStandard.DIN, raw, SeparatorPolicy.CONSISTENT),
+                                "NL*TNM*122045*0",
+                                "NL*TNM-122045*0"),
+                        new Family(
                                 "EvseIdIso",
                                 EvseIdIso::parseStrict,
                                 EvseIdIso::parse,
