@@ -270,19 +270,21 @@ object ContractId {
   }
 
   // The full regex already matched, so the only non-alphanumeric characters left are separators.
-  private def followsSeparatorPolicy(s: String, policy: SeparatorPolicy, positions: Int): Boolean = {
-    val separators = s.filterNot(c =>
+  private def followsSeparatorPolicy(s: String, policy: SeparatorPolicy, positions: Int): Boolean =
+    policy match {
+      case SeparatorPolicy.Lenient => true
+      case SeparatorPolicy.Consistent =>
+        val separators = separatorsOf(s)
+        separators.isEmpty || (separators.length == positions && separators.forall(_ == separators.head))
+      case SeparatorPolicy.Compact => separatorsOf(s).isEmpty
+    }
+
+  private def separatorsOf(s: String): String =
+    s.filterNot(c =>
       (c >= '0' && c <= '9') ||
         (c >= 'A' && c <= 'Z') ||
         (c >= 'a' && c <= 'z')
     )
-    policy match {
-      case SeparatorPolicy.Lenient => true
-      case SeparatorPolicy.Consistent =>
-        separators.isEmpty || (separators.length == positions && separators.forall(_ == separators.head))
-      case SeparatorPolicy.Compact => separators.isEmpty
-    }
-  }
 
   def tryParse[T <: ContractIdStandard](s: String)(implicit
       p: ContractIdParser[T]

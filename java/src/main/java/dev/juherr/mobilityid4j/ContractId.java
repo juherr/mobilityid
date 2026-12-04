@@ -29,6 +29,7 @@ public final class ContractId {
             Pattern.compile("^([A-Za-z]{2})(?:-?)([A-Za-z0-9]{3})(?:-?)([A-Za-z0-9]{9})(?:(?:-?)([A-Za-z0-9]))?$");
     private static final Pattern EMI3_FULL =
             Pattern.compile("^([A-Za-z]{2})(?:-?)([A-Za-z0-9]{3})(?:-?)([Cc][A-Za-z0-9]{8})(?:(?:-?)([A-Za-z0-9]))?$");
+    private static final Pattern ALPHANUMERIC = Pattern.compile("[A-Za-z0-9]");
     private static final Pattern DIN_FULL = Pattern.compile(
             "^([A-Za-z]{2})(?:[*-]?)([A-Za-z0-9]{3})(?:[*-]?)([A-Za-z0-9]{6})(?:(?:[*-]?)([A-Za-z0-9]))?$");
 
@@ -198,15 +199,20 @@ public final class ContractId {
 
     // The full pattern already matched, so the only non-alphanumeric characters left are separators.
     private static boolean followsSeparatorPolicy(String raw, SeparatorPolicy policy, int positions) {
-        var separators = raw.replaceAll("[A-Za-z0-9]", "");
         return switch (policy) {
             case LENIENT -> true;
-            case CONSISTENT ->
-                separators.isEmpty()
+            case CONSISTENT -> {
+                var separators = separatorsOf(raw);
+                yield separators.isEmpty()
                         || (separators.length() == positions
                                 && separators.chars().allMatch(c -> c == separators.charAt(0)));
-            case COMPACT -> separators.isEmpty();
+            }
+            case COMPACT -> separatorsOf(raw).isEmpty();
         };
+    }
+
+    private static String separatorsOf(String raw) {
+        return ALPHANUMERIC.matcher(raw).replaceAll("");
     }
 
     private static ContractId of(

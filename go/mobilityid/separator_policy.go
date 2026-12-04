@@ -56,15 +56,9 @@ func (p SeparatorPolicy) known() bool {
 // follows reports whether the separators of s, an input the full regex of its standard
 // already matched, follow p; positions is 3 when a check digit was given, 2 otherwise.
 func (p SeparatorPolicy) follows(s string, positions int) bool {
-	var separators []byte
-	for i := 0; i < len(s); i++ {
-		c := s[i]
-		if (c < '0' || c > '9') && (c < 'A' || c > 'Z') && (c < 'a' || c > 'z') {
-			separators = append(separators, c)
-		}
-	}
 	switch p {
 	case SeparatorPolicyConsistent:
+		separators := separatorsOf(s)
 		if len(separators) == 0 {
 			return true
 		}
@@ -78,8 +72,19 @@ func (p SeparatorPolicy) follows(s string, positions int) bool {
 		}
 		return true
 	case SeparatorPolicyCompact:
-		return len(separators) == 0
+		return len(separatorsOf(s)) == 0
 	default:
 		return true
 	}
+}
+
+// separatorsOf returns the bytes of s that are neither ASCII letters nor digits.
+func separatorsOf(s string) []byte {
+	var separators []byte
+	for i := 0; i < len(s); i++ {
+		if c := s[i]; !isASCIILetter(c) && (c < '0' || c > '9') {
+			separators = append(separators, c)
+		}
+	}
+	return separators
 }
