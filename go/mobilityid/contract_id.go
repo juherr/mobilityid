@@ -44,7 +44,7 @@ const minContractIDLength = 4 // Keep for basic sanity check
 func NewContractID(id string, standard ContractIDStandard) (*ContractID, error) {
 	cid, err := parseContractID(id, standard)
 	if err != nil {
-		return nil, fmt.Errorf("%w: '%s': %w", ErrInvalidContractID, id, err)
+		return nil, rewrap(err, fmt.Errorf("%w: '%s': %w", ErrInvalidContractID, id, err))
 	}
 	return cid, nil
 }
@@ -86,7 +86,7 @@ func parseContractID(id string, standard ContractIDStandard) (*ContractID, error
 	}
 
 	if err = parser.ValidateInstanceValue(instanceValueStr); err != nil {
-		return nil, err
+		return nil, withReason(ReasonInstance, err)
 	}
 
 	// Compute and verify check digit
@@ -99,7 +99,7 @@ func parseContractID(id string, standard ContractIDStandard) (*ContractID, error
 	if checkDigitStr != "" { // If check digit is present in input
 		inputCD := rune(checkDigitStr[0])
 		if inputCD != computedCD {
-			return nil, fmt.Errorf("%w: given '%c' is not equal to computed '%c'", ErrInvalidCheckDigit, inputCD, computedCD)
+			return nil, withReason(ReasonCheckDigit, fmt.Errorf("%w: given '%c' is not equal to computed '%c'", ErrInvalidCheckDigit, inputCD, computedCD))
 		}
 		finalCheckDigit = inputCD
 	} // In Scala, an absent check digit means the computed one.
@@ -174,30 +174,32 @@ func (cid *ContractID) PartyID() (*PartyID, error) {
 }
 
 // ToDIN converts the current ContractID to DIN format when possible.
+// A refusal carries ReasonUnconvertible; a re-parse failure keeps its own reason.
 func (cid *ContractID) ToDIN() (*ContractID, error) {
 	switch cid.standard {
 	case ContractIDStandardDIN:
 		return cid, nil
 	case ContractIDStandardISO:
 		if !strings.HasPrefix(cid.instanceValue, "00") {
-			return nil, fmt.Errorf("%w: %s to %s format", ErrUnconvertibleContractID, cid.String(), DINParser.Name())
+			return nil, withReason(ReasonUnconvertible, fmt.Errorf("%w: %s to %s format", ErrUnconvertibleContractID, cid.String(), DINParser.Name()))
 		}
 		dinInstance := cid.instanceValue[2:8]
 		dinCheck := cid.instanceValue[8]
 		return NewContractID(fmt.Sprintf("%s-%s-%s-%c", cid.countryCode.Value(), cid.providerID.Value(), dinInstance, dinCheck), ContractIDStandardDIN)
 	case ContractIDStandardEMI3:
 		if !strings.HasPrefix(cid.instanceValue, "C0") {
-			return nil, fmt.Errorf("%w: %s to %s format", ErrUnconvertibleContractID, cid.String(), DINParser.Name())
+			return nil, withReason(ReasonUnconvertible, fmt.Errorf("%w: %s to %s format", ErrUnconvertibleContractID, cid.String(), DINParser.Name()))
 		}
 		dinInstance := cid.instanceValue[2:8]
 		dinCheck := cid.instanceValue[8]
 		return NewContractID(fmt.Sprintf("%s-%s-%s-%c", cid.countryCode.Value(), cid.providerID.Value(), dinInstance, dinCheck), ContractIDStandardDIN)
 	default:
-		return nil, fmt.Errorf("%w: %v", ErrUnsupportedStandard, cid.standard)
+		return nil, withReason(ReasonUnconvertible, fmt.Errorf("%w: %v", ErrUnsupportedStandard, cid.standard))
 	}
 }
 
 // ToEMI3 converts the current ContractID to EMI3 format when possible.
+// A refusal carries ReasonUnconvertible, including an ISO instance that is not EMI3-shaped.
 func (cid *ContractID) ToEMI3() (*ContractID, error) {
 	switch cid.standard {
 	case ContractIDStandardEMI3:
@@ -208,9 +210,15 @@ func (cid *ContractID) ToEMI3() (*ContractID, error) {
 			ContractIDStandardEMI3,
 		)
 	case ContractIDStandardISO:
-		return NewContractID(cid.String(), ContractIDStandardEMI3)
+		// Only an EMI3-shaped instance converts; any other refusal is the conversion's, not
+		// the shape of an input the caller never gave.
+		emi3, err := NewContractID(cid.String(), ContractIDStandardEMI3)
+		if err != nil {
+			return nil, withReason(ReasonUnconvertible, err)
+		}
+		return emi3, nil
 	default:
-		return nil, fmt.Errorf("%w: %v", ErrUnsupportedStandard, cid.standard)
+		return nil, withReason(ReasonUnconvertible, fmt.Errorf("%w: %v", ErrUnsupportedStandard, cid.standard))
 	}
 }
 
@@ -227,7 +235,7 @@ func (cid *ContractID) ToISO() (*ContractID, error) {
 	case ContractIDStandardEMI3:
 		return NewContractID(cid.String(), ContractIDStandardISO)
 	default:
-		return nil, fmt.Errorf("%w: %v", ErrUnsupportedStandard, cid.standard)
+		return nil, withReason(ReasonUnconvertible, fmt.Errorf("%w: %v", ErrUnsupportedStandard, cid.standard))
 	}
 }
 

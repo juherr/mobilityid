@@ -28,12 +28,12 @@ func CalculateISO7064Mod37_2(code string) (string, error) {
 	// Check for character validity
 	for _, r := range upperCode {
 		if !isASCIIUpperOrDigit(r) {
-			return "", fmt.Errorf("%w: invalid character '%c' in '%s'; must consist of uppercase ASCII letters and digits", ErrInvalidCheckDigitInput, r, code)
+			return "", withReason(ReasonFormat, fmt.Errorf("%w: invalid character '%c' in '%s'; must consist of uppercase ASCII letters and digits", ErrInvalidCheckDigitInput, r, code))
 		}
 	}
 
 	if len(upperCode) != len(p1s) {
-		return "", fmt.Errorf("%w: '%s' must have a length of %d for ISO 7064 Mod 37, 2 calculation, got %d", ErrInvalidCheckDigitInput, code, len(p1s), len(upperCode))
+		return "", withReason(ReasonFormat, fmt.Errorf("%w: '%s' must have a length of %d for ISO 7064 Mod 37, 2 calculation, got %d", ErrInvalidCheckDigitInput, code, len(p1s), len(upperCode)))
 	}
 
 	sumEq := func(ps []isoMatrix, f func(isoMatrix) isoVec) isoVec {
@@ -55,7 +55,7 @@ func CalculateISO7064Mod37_2(code string) (string, error) {
 	t2 := t2Sum.Mul(negP2minus15)
 
 	if t1.v1 == -1 || t2.v1 == -1 { // Propagate error from sumEq
-		return "", fmt.Errorf("%w: internal error during character encoding", ErrInvalidCheckDigitInput)
+		return "", withReason(ReasonFormat, fmt.Errorf("%w: internal error during character encoding", ErrInvalidCheckDigitInput))
 	}
 
 	m15 := isoMatrix{
@@ -67,7 +67,7 @@ func CalculateISO7064Mod37_2(code string) (string, error) {
 
 	char, ok := isoDecoding[m15]
 	if !ok {
-		return "", fmt.Errorf("%w: undecodable matrix for check digit: %+v", ErrInvalidCheckDigitInput, m15)
+		return "", withReason(ReasonFormat, fmt.Errorf("%w: undecodable matrix for check digit: %+v", ErrInvalidCheckDigitInput, m15))
 	}
 
 	return string(char), nil

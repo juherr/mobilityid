@@ -56,7 +56,7 @@ func CalculateDIN7064ModXY(code string) (string, error) {
 		// Only ASCII uppercase letters and digits, as in the Scala implementation.
 		current, ok := dinToNumericValue[r]
 		if !ok {
-			return "", fmt.Errorf("%w: invalid character '%c' in '%s'; must consist of uppercase ASCII letters and digits", ErrInvalidCheckDigitInput, r, code)
+			return "", withReason(ReasonFormat, fmt.Errorf("%w: invalid character '%c' in '%s'; must consist of uppercase ASCII letters and digits", ErrInvalidCheckDigitInput, r, code))
 		}
 		if current < 10 {
 			step(current)

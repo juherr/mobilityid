@@ -31,7 +31,7 @@ type CountryCode struct {
 func NewCountryCode(code string) (*CountryCode, error) {
 	normalized := asciiUpper(code)
 	if !isValidCountryCode(normalized) {
-		return nil, fmt.Errorf("%w: '%s'", ErrInvalidCountryCode, code)
+		return nil, withReason(ReasonCountryCode, fmt.Errorf("%w: '%s'", ErrInvalidCountryCode, code))
 	}
 	return &CountryCode{value: normalized}, nil
 }

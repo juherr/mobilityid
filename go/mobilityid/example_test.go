@@ -149,3 +149,23 @@ func ExampleContractID_MarshalText() {
 	// {"contract":"NL-TNM-000122045-U","evse":"NL*TNM*E840*6487"}
 	// NL-TNM-000122045-U NL*TNM*E840*6487
 }
+
+func ExampleParseError() {
+	for _, raw := range []string{"FR*DEMO*E1", "NL*TNM*840*6487", "+49*AB7*840"} {
+		_, err := mobilityid.ParseEvseID(raw)
+		var pe *mobilityid.ParseError
+		if errors.As(err, &pe) {
+			fmt.Println(raw, pe.Reason)
+		}
+	}
+	_, err := mobilityid.ParseISOContractID("NL-TNM-000122045-X")
+	var pe *mobilityid.ParseError
+	if errors.As(err, &pe) {
+		fmt.Println(pe.Reason, errors.Is(err, mobilityid.ErrInvalidCheckDigit))
+	}
+	// Output:
+	// FR*DEMO*E1 operator-id
+	// NL*TNM*840*6487 id-type
+	// +49*AB7*840 operator-id
+	// check-digit true
+}

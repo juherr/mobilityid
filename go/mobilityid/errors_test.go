@@ -185,6 +185,24 @@ func TestSentinelErrors(t *testing.T) {
 			input: "NL-TNM-123122045-R",
 		},
 		{
+			name:  "iso contract id with a non EMI3 instance to emi3",
+			err:   errOf(must(NewContractID("NL-TNM-000122045-U", ContractIDStandardISO)).ToEMI3()),
+			want:  []error{ErrInvalidContractID},
+			input: "NL-TNM-000122045-U",
+		},
+		{
+			name:  "conversion of an unsupported standard",
+			err:   errOf((&ContractID{standard: unsupportedStandard{}}).ToISO()),
+			want:  []error{ErrUnsupportedStandard},
+			input: "unsupported",
+		},
+		{
+			name:  "evse id din diagnosed operator",
+			err:   errOf(NewEvseIDDIN("+49*AB7*840")),
+			want:  []error{ErrInvalidEvseID},
+			input: "+49*AB7*840",
+		},
+		{
 			name:  "unsupported standard",
 			err:   errOf(NewContractID("NL-TNM-000122045-U", unsupportedStandard{})),
 			want:  []error{ErrInvalidContractID, ErrUnsupportedStandard},

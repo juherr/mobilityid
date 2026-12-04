@@ -27,6 +27,10 @@ import (
 var (
 	evseIDDINRegex                     = regexp.MustCompile(`^(\+?[0-9]{1,3})\*([0-9]{3,6})\*([0-9*]{1,32})$`)
 	evseIDDINFromPartsPowerOutletRegex = regexp.MustCompile(`^[0-9*]{1,32}$`)
+	// A phone country code that runs into the operator id, or an operator id too long to be
+	// one, means a separator is missing: the segments cannot be told apart.
+	evseIDDINCountryAndOperatorRegex = regexp.MustCompile(`^\+?[0-9]{4,}$`)
+	evseIDDINOverlongOperatorRegex   = regexp.MustCompile(`^[0-9]{7,}$`)
 )
 
 // EvseIDDIN represents an EVSE identifier in DIN format.
@@ -41,7 +45,7 @@ type EvseIDDIN struct {
 func NewEvseIDDIN(id string) (*EvseIDDIN, error) {
 	eid, err := parseEvseIDDIN(id)
 	if err != nil {
-		return nil, fmt.Errorf("%w: '%s': %w", ErrInvalidEvseID, id, err)
+		return nil, rewrap(err, fmt.Errorf("%w: '%s': %w", ErrInvalidEvseID, id, err))
 	}
 	return eid, nil
 }
@@ -50,7 +54,7 @@ func NewEvseIDDIN(id string) (*EvseIDDIN, error) {
 func parseEvseIDDIN(id string) (*EvseIDDIN, error) {
 	matches := evseIDDINRegex.FindStringSubmatch(asciiUpper(id))
 	if len(matches) != 4 {
-		return nil, errors.New("does not match the DIN format")
+		return nil, withReason(diagnoseEvseIDDIN(id), errors.New("does not match the DIN format"))
 	}
 
 	ccRaw := matches[1]
@@ -73,6 +77,22 @@ func parseEvseIDDIN(id string) (*EvseIDDIN, error) {
 	}, nil
 }
 
+// diagnoseEvseIDDIN names the failing segment of a DIN EVSE id the full pattern rejected. Its
+// separators are mandatory, and a digit run too long for its segment may be a missing
+// separator (+49810*000*1), so it is ReasonFormat.
+func diagnoseEvseIDDIN(id string) Reason {
+	parts := strings.Split(id, "*")
+	if len(parts) < 3 {
+		return ReasonFormat
+	}
+	country, operator := parts[0], parts[1]
+	if evseIDDINCountryAndOperatorRegex.MatchString(country) || evseIDDINOverlongOperatorRegex.MatchString(operator) {
+		return ReasonFormat
+	}
+	_, err := NewEvseIDDINFromParts(country, operator, strings.Join(parts[2:], "*"))
+	return reasonOf(err)
+}
+
 // NewEvseIDDINFromParts builds a DIN EVSE ID from its components.
 func NewEvseIDDINFromParts(countryCode string, operatorID string, powerOutletID string) (*EvseIDDIN, error) {
 	ccRaw := asciiUpper(countryCode)
@@ -82,17 +102,17 @@ func NewEvseIDDINFromParts(countryCode string, operatorID string, powerOutletID 
 
 	cc, err := NewPhoneCountryCode(ccRaw)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrInvalidEvseID, err)
+		return nil, rewrap(err, fmt.Errorf("%w: %w", ErrInvalidEvseID, err))
 	}
 
 	op, err := NewOperatorIDDIN(operatorID)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrInvalidEvseID, err)
+		return nil, rewrap(err, fmt.Errorf("%w: %w", ErrInvalidEvseID, err))
 	}
 
 	normalizedPowerOutletID := asciiUpper(powerOutletID)
 	if !evseIDDINFromPartsPowerOutletRegex.MatchString(normalizedPowerOutletID) {
-		return nil, fmt.Errorf("%w: invalid power outlet id '%s' for DIN format", ErrInvalidEvseID, powerOutletID)
+		return nil, withReason(ReasonPowerOutletID, fmt.Errorf("%w: invalid power outlet id '%s' for DIN format", ErrInvalidEvseID, powerOutletID))
 	}
 
 	return &EvseIDDIN{
