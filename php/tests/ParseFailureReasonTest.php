@@ -38,6 +38,7 @@ use Juherr\MobilityId\ParseFailureReason;
 use Juherr\MobilityId\PartyId;
 use Juherr\MobilityId\PhoneCountryCode;
 use Juherr\MobilityId\ProviderId;
+use Juherr\MobilityId\SeparatorPolicy;
 use Juherr\MobilityId\ValidationException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -164,6 +165,16 @@ final class ParseFailureReasonTest extends TestCase
         yield 'EMI3 regex miss' => [static fn (): ContractIdEmi3 => ContractIdEmi3::of('NL-TNM-000122045'), ParseFailureReason::Format];
 
         yield 'EMI3 wrong check digit' => [static fn (): ContractIdEmi3 => ContractIdEmi3::of('NL-TNM-C00122045-X'), ParseFailureReason::CheckDigit];
+
+        yield 'EMI3 mixed separators under the consistent policy' => [
+            static fn (): ContractIdEmi3 => ContractIdEmi3::of('NL-TNMC00122045K', SeparatorPolicy::Consistent),
+            ParseFailureReason::Format,
+        ];
+
+        yield 'EMI3 consistent separators, wrong check digit' => [
+            static fn (): ContractIdEmi3 => ContractIdEmi3::of('NL-TNM-C00122045-X', SeparatorPolicy::Consistent),
+            ParseFailureReason::CheckDigit,
+        ];
 
         yield 'DIN regex miss' => [
             static fn (): ContractIdDin => ContractIdDin::of('NL-TNM-00012'),

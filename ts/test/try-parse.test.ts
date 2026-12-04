@@ -31,6 +31,7 @@ import {
   PartyId,
   PhoneCountryCode,
   ProviderId,
+  SeparatorPolicies,
   ValidationError,
   type ParseFailureReason,
   type ParseResult,
@@ -132,6 +133,22 @@ describe("tryParse", () => {
       [ContractId.tryParse(ContractIdStandards.ISO, "NL-TNM-000122045-X"), "check-digit"],
       [ContractId.tryParse(ContractIdStandards.ISO, "ZZ-TNM-000122045"), "country-code"],
       [ContractId.tryParse(ContractIdStandards.DIN, "NL-TNM-00012"), "format"],
+      [
+        ContractId.tryParse(
+          ContractIdStandards.EMI3,
+          "NL-TNMC00122045K",
+          SeparatorPolicies.CONSISTENT,
+        ),
+        "format",
+      ],
+      [
+        ContractId.tryParse(
+          ContractIdStandards.EMI3,
+          "NL-TNM-C00122045-X",
+          SeparatorPolicies.CONSISTENT,
+        ),
+        "check-digit",
+      ],
       // Starred ISO form: every segment is known, so the failing one is named.
       [EvseIdIso.tryParse("FR*DEMO*E1"), "operator-id"],
       [EvseIdIso.tryParse("NL*TNM*840*6487"), "id-type"],
