@@ -56,7 +56,7 @@ public record EvseIdIso(CountryCode countryCode, OperatorIdIso operatorId, Strin
         var error = validate(countryCode, operatorId, powerOutletId);
         if (error.isPresent()) {
             var failure = error.orElseThrow();
-            throw new ValidationException(failure.description(), failure.reason());
+            throw failure.toException();
         }
         return new EvseIdIso(
                 CountryCode.of(countryCode), OperatorIdIso.of(operatorId), Ascii.toUpperCase(powerOutletId));
@@ -97,7 +97,7 @@ public record EvseIdIso(CountryCode countryCode, OperatorIdIso operatorId, Strin
             return parsed;
         }
         var failure = Objects.requireNonNull(EvseParseFailure.iso(evseId));
-        throw new ValidationException(failure.message(), failure.reason());
+        throw failure.toException();
     }
 
     /**

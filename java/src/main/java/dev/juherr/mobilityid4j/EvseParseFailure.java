@@ -33,6 +33,10 @@ record EvseParseFailure(String message, ParseFailureReason reason) {
     private static final Pattern LEADING_LETTER = Pattern.compile("[A-Za-z]");
     private static final Pattern LEADING_DIN = Pattern.compile("[+0-9]");
 
+    ValidationException toException() {
+        return new ValidationException(message, reason);
+    }
+
     static @Nullable EvseParseFailure iso(String raw) {
         var matcher = EvseIdIso.FULL.matcher(raw);
         if (!matcher.matches()) {

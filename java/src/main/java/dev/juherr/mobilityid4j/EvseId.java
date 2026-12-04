@@ -50,7 +50,7 @@ public sealed interface EvseId permits EvseIdIso, EvseIdDin {
         var e1 = isoError.orElseThrow();
         var e2 = dinError.orElseThrow();
         var error = e1.priority() >= e2.priority() ? e1 : e2;
-        throw new ValidationException(error.description(), error.reason());
+        throw error.toException();
     }
 
     /**
@@ -85,7 +85,7 @@ public sealed interface EvseId permits EvseIdIso, EvseIdDin {
             return parsed;
         }
         var failure = Objects.requireNonNull(EvseParseFailure.any(evseId));
-        throw new ValidationException(failure.message(), failure.reason());
+        throw failure.toException();
     }
 
     /**
