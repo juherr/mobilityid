@@ -38,7 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node-version: ["22", "24", "25"]
+        node-version: ["22", "24", "26"]
 
     defaults:
       run:
@@ -104,7 +104,7 @@ jobs:
   # packed tarball still type-check with it. `vp check` type-checks through the bundled tsgolint,
   # so the sources are also compiled with TypeScript 7's own `tsc` here.
   ts-next:
-    name: TypeScript 7 compatibility (Node 24)
+    name: TypeScript 7 compatibility (Node 26)
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -118,7 +118,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Vite+ and Node 24
+      - name: Setup Vite+ and Node 26
         uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1
         with:
           node-version: "26"
