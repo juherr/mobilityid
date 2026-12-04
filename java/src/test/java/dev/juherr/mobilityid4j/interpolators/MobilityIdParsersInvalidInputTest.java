@@ -63,7 +63,8 @@ class MobilityIdParsersInvalidInputTest {
                         new Case("parseCountryCode", MobilityIdParsers::parseCountryCode, "NL", "XX"),
                         new Case("parsePhoneCountryCode", MobilityIdParsers::parsePhoneCountryCode, "+31", "+3A"),
                         new Case("parseOperatorIdIso", MobilityIdParsers::parseOperatorIdIso, "TNM", "TN*M"),
-                        new Case("parseOperatorIdDin", MobilityIdParsers::parseOperatorIdDin, "456", "45A"))
+                        new Case("parseOperatorIdDin", MobilityIdParsers::parseOperatorIdDin, "456", "45A"),
+                        new Case("parsePartyId", MobilityIdParsers::parsePartyId, "NL-TNM", "NLTNMA"))
                 .map(c -> Arguments.of(Named.of(c.name(), c)));
     }
 

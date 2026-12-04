@@ -46,7 +46,7 @@ which requires a dated section for the version below and a matching file in
   new strict `parseStrict` on `EvseIdIso`, `EvseIdDin`, `EvseId` and `PartyId`. Strict
   factories throw `ValidationException` (an `IllegalArgumentException`) and `convertTo` throws
   `ContractIdConversionException` (an `IllegalStateException`), both carrying `reason()`;
-  existing messages are unchanged (#94).
+  existing messages are unchanged; new tolerant `MobilityIdParsers.parsePartyId` (#94).
 
 - **Repository:** the dependency review of pull requests, Java graph included, is now computed
   from `main` for every pull request (forks and Dependabot included) and published as the

@@ -48,6 +48,7 @@ class ParseNullHandlingTest {
         assertThat(MobilityIdParsers.parsePhoneCountryCode(null)).isNull();
         assertThat(MobilityIdParsers.parseOperatorIdIso(null)).isNull();
         assertThat(MobilityIdParsers.parseOperatorIdDin(null)).isNull();
+        assertThat(MobilityIdParsers.parsePartyId(null)).isNull();
     }
 
     @Test

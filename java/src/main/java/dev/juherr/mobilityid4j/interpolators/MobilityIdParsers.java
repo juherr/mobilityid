@@ -145,6 +145,16 @@ public final class MobilityIdParsers {
     }
 
     /**
+     * Parses a party ID.
+     *
+     * @param raw raw party ID
+     * @return parsed party ID, or {@code null} when invalid
+     */
+    public static @Nullable PartyId parsePartyId(@Nullable String raw) {
+        return PartyId.parse(raw);
+    }
+
+    /**
      * Parses a country code, reporting why it is invalid instead of throwing.
      *
      * @param raw raw value
