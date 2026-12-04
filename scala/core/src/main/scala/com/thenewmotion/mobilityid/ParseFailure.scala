@@ -45,6 +45,14 @@ final class ValidationException(message: String, val reason: ParseFailureReason)
   def toParseFailure: ParseFailure = ParseFailure(getMessage, reason)
 }
 
+object ValidationException {
+
+  /** Runs a strict factory, turning only a [[ValidationException]] into a failure. */
+  private[mobilityid] def attempt[T](strict: => T): Either[ParseFailure, T] =
+    try Right(strict)
+    catch { case e: ValidationException => Left(e.toParseFailure) }
+}
+
 /** Thrown when a contract id cannot be converted to the requested standard. */
 final class ContractIdConversionException(message: String) extends IllegalStateException(message) {
   val reason: ParseFailureReason = ParseFailureReason.Unconvertible

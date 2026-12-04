@@ -329,6 +329,48 @@ scala> ContractId[ISO]("DE", "8LN", "000001292").partyId == newMotionNetherlands
 res5: Boolean = false
 ```
 
+#### Failure reasons: `tryParse` ####
+
+Every identifier has a `tryParse(s: String): Either[ParseFailure, T]` next to its strict and optional entry points:
+`CountryCode`, `PhoneCountryCode`, `ProviderId`, `OperatorIdIso`, `OperatorIdDin`, `PartyId`, `ContractId.tryParse[T]`,
+`EvseIdIso`, `EvseIdDin` and `EvseId`. A failure carries the message the strict factory would throw and a stable,
+machine-readable `ParseFailureReason`, to count failures or report a broken record on (the message is for humans and
+may be reworded):
+
+``` scala
+scala> ContractId.tryParse[ISO]("NL-TNM-000122045-X")
+res6: Either[ParseFailure, ContractId[ISO]] = Left(ParseFailure(Given check digit 'X' is not equal to computed 'U',CheckDigit))
+
+scala> EvseId.tryParse("FR*DEMO*E1").fold(_.reason.code, _.toString)
+res7: String = operator-id
+```
+
+The strict factories throw `ValidationException`, an `IllegalArgumentException` carrying the same `reason` (and
+`toParseFailure`), so existing `catch { case e: IllegalArgumentException => … }` blocks keep working. Contract id
+conversions that cannot reach the requested standard (`convertTo[DIN]` without the `C0` prefix) throw
+`ContractIdConversionException`, an `IllegalStateException` whose reason is `Unconvertible`. `tryParse` only turns a
+`ValidationException` into a `Left`: any other exception is a bug and propagates.
+
+| `ParseFailureReason` | `code` | Failing part |
+|---|---|---|
+| `Format` | `format` | The overall shape, or a part that cannot be told apart reliably |
+| `CountryCode` | `country-code` | ISO 3166-1 alpha-2 country code |
+| `PhoneCountryCode` | `phone-country-code` | DIN phone country code |
+| `ProviderId` | `provider-id` | Provider id of a contract id, party code of a party id |
+| `OperatorId` | `operator-id` | Operator id of an EVSE id (ISO or DIN) |
+| `IdType` | `id-type` | ISO EVSE id without the `E` id type |
+| `PowerOutletId` | `power-outlet-id` | Power outlet id of an EVSE id |
+| `Instance` | `instance` | Instance value of a contract id |
+| `CheckDigit` | `check-digit` | Check digit of a contract id differs from the computed one |
+| `Unconvertible` | `unconvertible` | A contract id conversion cannot reach the requested standard |
+
+The codes and the rules that attribute them are shared by every port; the TypeScript
+[API design notes](../ts/README.md#api-design) are the source of truth. In short, a component code is given only when
+the failing component is certain, otherwise the reason is `Format`: a full EVSE id is split only in its starred form
+(`FR*DEMO*E1` is `operator-id`, `NL*TNM*840*6487` is `id-type`), and `EvseId.tryParse` reports the reason of the format
+the input looks like (a leading letter is ISO, a leading `+` or digit is DIN). Scala has no ISO to EMI3 contract id
+converter, so that conversion does not compile rather than failing with `Unconvertible`.
+
 #### Interpolators module ####
 
 Can be imported with this dependency

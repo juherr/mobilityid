@@ -32,6 +32,8 @@ object OperatorIdIso {
   def isValid(id: String): Boolean = PartyCode.isValid(id)
 
   def apply(id: String): OperatorIdIso = OperatorIdIsoImpl(PartyCode(id, ParseFailureReason.OperatorId))
+
+  def tryParse(id: String): Either[ParseFailure, OperatorIdIso] = ValidationException.attempt(apply(id))
 }
 
 sealed trait OperatorIdDin extends OperatorId
@@ -55,4 +57,6 @@ object OperatorIdDin {
       "OperatorId must have a length of 3-6 chars and be digits",
       ParseFailureReason.OperatorId
     )
+
+  def tryParse(id: String): Either[ParseFailure, OperatorIdDin] = ValidationException.attempt(apply(id))
 }

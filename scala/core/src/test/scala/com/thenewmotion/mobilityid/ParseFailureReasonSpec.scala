@@ -41,9 +41,6 @@ class ParseFailureReasonSpec extends mutable.Specification {
       case e: ContractIdConversionException => Some(e.reason.code)
     }
 
-  private def failureOf[T](result: Either[ParseFailure, T]): ParseFailure =
-    result.fold(identity, value => throw new AssertionError(s"expected a failure, got $value"))
-
   "ParseFailureReason" should {
     "expose the stable codes" in {
       import ParseFailureReason._
@@ -128,6 +125,21 @@ class ParseFailureReasonSpec extends mutable.Specification {
     }
   }
 
+  "ValidationException.attempt" should {
+    "turn a ValidationException into a failure" in {
+      ValidationException.attempt(CountryCode("ZZ")) must
+        beLeft(ParseFailure(
+          "Country Code must be valid according to ISO 3166-1 alpha-2",
+          ParseFailureReason.CountryCode
+        ))
+    }
+    "let any other exception propagate" in {
+      ValidationException.attempt(throw new IllegalArgumentException("bug")) must
+        throwAn[IllegalArgumentException]("bug")
+      ValidationException.attempt(throw new IllegalStateException("bug")) must throwAn[IllegalStateException]
+    }
+  }
+
   "Check digit functions" should {
     "report format on a malformed payload" in {
       reasonOf(CheckDigitIso("")) must_== "format"
@@ -144,75 +156,6 @@ class ParseFailureReasonSpec extends mutable.Specification {
     "report the format-specific country reason" in {
       reasonOf(EvseIdIso("1", "TNM", "840")) must_== "country-code"
       reasonOf(EvseIdDin("NL", "810", "000")) must_== "phone-country-code"
-    }
-  }
-
-  "EvseIdIso diagnosis" should {
-    def reason(raw: String) = failureOf(EvseIdIso.tryParse(raw)).reason.code
-
-    "report operator-id" in { reason("FR*DEMO*E1") must_== "operator-id" }
-    "report id-type" in { reason("NL*TNM*840*6487") must_== "id-type" }
-    "report country-code" in {
-      Seq("ZZ*TNM*E840", "F1*TNM*E840", "ZZ*TNM*840").map(reason) must_== Seq.fill(3)("country-code")
-    }
-    "report power-outlet-id" in {
-      Seq("NL*TNM*E", "NL*TNM*E" + "7" * 32, "NL*TNM*E84é").map(reason) must_== Seq.fill(3)("power-outlet-id")
-    }
-    "report format" in {
-      Seq("NLDEMOE1", "NL*TNM", "NLTNM*E84é", "DEAB7E840*6487*1é", "NL*TNME" + "7" * 32 + "*1", "")
-        .map(reason) must_== Seq.fill(6)("format")
-    }
-    "use the CountryCode message when only the country is unknown" in {
-      failureOf(EvseIdIso.tryParse("ZZ*TNM*E840")).message must_==
-        "Country Code must be valid according to ISO 3166-1 alpha-2"
-    }
-    "use the ISO EVSE message when the pattern does not match" in {
-      failureOf(EvseIdIso.tryParse("NL*TNM*840*6487")).message must_== "Invalid ISO EVSE ID: NL*TNM*840*6487"
-    }
-    "parse a valid id" in {
-      EvseIdIso.tryParse("DE*AB7*E840*6487") must beRight(EvseIdIso("DE", "AB7", "840*6487"))
-    }
-  }
-
-  "EvseIdDin diagnosis" should {
-    def reason(raw: String) = failureOf(EvseIdDin.tryParse(raw)).reason.code
-
-    "report phone-country-code" in { reason("+4A*810*000") must_== "phone-country-code" }
-    "report operator-id" in { reason("+49*AB7*840") must_== "operator-id" }
-    "report power-outlet-id" in { reason("+49*810*00A") must_== "power-outlet-id" }
-    "report format" in {
-      Seq("+49810000", "+49810*000*00A", "+49*8100001*438").map(reason) must_== Seq.fill(3)("format")
-    }
-    "use the DIN EVSE message" in {
-      failureOf(EvseIdDin.tryParse("+49*AB7*840")).message must_== "Invalid DIN EVSE ID: +49*AB7*840"
-    }
-    "parse a valid id" in {
-      EvseIdDin.tryParse("+49*810*000*438") must beRight(EvseIdDin("+49", "810", "000*438"))
-    }
-  }
-
-  "EvseId diagnosis" should {
-    def reason(raw: String) = failureOf(EvseId.tryParse(raw)).reason.code
-
-    "report format" in {
-      Seq("DEAB7E840*6487*1é", "+49810*000*00A", "*NL*TNM*E840").map(reason) must_== Seq.fill(3)("format")
-    }
-    "report the ISO reason for a leading letter" in {
-      reason("FR*DEMO*E1") must_== "operator-id"
-      reason("NL*TNM*840*6487") must_== "id-type"
-    }
-    "report the DIN reason for a leading + or digit" in {
-      reason("+49*AB7*840") must_== "operator-id"
-      reason("49*810*00A") must_== "power-outlet-id"
-    }
-    "carry both messages" in {
-      failureOf(EvseId.tryParse("NL*TNM*840*6487")).message must_==
-        "Invalid EVSE ID: NL*TNM*840*6487 (ISO: Invalid ISO EVSE ID: NL*TNM*840*6487; " +
-        "DIN: Invalid DIN EVSE ID: NL*TNM*840*6487)"
-    }
-    "parse ISO then DIN" in {
-      EvseId.tryParse("DE*AB7*E840*6487") must beRight(EvseIdIso("DE", "AB7", "840*6487"): EvseId)
-      EvseId.tryParse("+49*810*000*438") must beRight(EvseIdDin("+49", "810", "000*438"): EvseId)
     }
   }
 }

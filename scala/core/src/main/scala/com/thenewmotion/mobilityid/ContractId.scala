@@ -246,6 +246,11 @@ object ContractId {
     }
   }
 
+  def tryParse[T <: ContractIdStandard](s: String)(implicit
+      p: ContractIdParser[T]
+  ): Either[ParseFailure, ContractId[T]] =
+    ValidationException.attempt(apply[T](s))
+
   def opt[T <: ContractIdStandard](s: String)(implicit p: ContractIdParser[T]): Option[ContractId[T]] =
     Try(apply[T](s)).toOption
 

@@ -34,6 +34,12 @@ which requires a dated section for the version below and a matching file in
   `check-digit`, `unconvertible`), also exposed as `ValidationError.reason`. A component code is
   given only when the failing part can be told apart (the starred EVSE form, a component
   factory), anything else is `format` (#92). The table is in `ts/README.md`.
+- **Scala:** `tryParse(s): Either[ParseFailure, T]` on every identifier (`ContractId.tryParse[T]`
+  included), whose failure carries the strict factory's message and a `ParseFailureReason` with
+  the codes the TypeScript port uses (#94). The strict factories throw `ValidationException`, an
+  `IllegalArgumentException` with the same `reason`; contract id conversions throw
+  `ContractIdConversionException`, an `IllegalStateException` with the `Unconvertible` reason.
+  Existing `catch` blocks keep working; the table is in `scala/README.md`.
 
 - **Repository:** the dependency review of pull requests, Java graph included, is now computed
   from `main` for every pull request (forks and Dependabot included) and published as the
@@ -79,6 +85,8 @@ which requires a dated section for the version below and a matching file in
   id, as `EvseId.fromParts` and the parsers already did; `("+49", "810", "abc")` used to build
   `+49*810*ABC`. They throw `Invalid powerOutletId for ISO format` (or `DIN`), reason
   `power-outlet-id`.
+- **Scala:** `EvseIdIso(s)` returns `None` on a well formed id whose country code is unknown
+  (`XX*TNM*E1`), as `EvseId(s)` already did; it threw `IllegalArgumentException` (#94).
 - **TypeScript:** `CountryCode` accepted 30 CLDR region codes that ISO 3166-1 does not assign
   (`EU`, `UK`, `XK`, `SU`, `YU`, ...) because it validated through `Intl.DisplayNames`, whose
   answer also varied with the ICU data of the running Node. The list is now generated from the

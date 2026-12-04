@@ -49,12 +49,10 @@ trait EvseIdFormat[T <: EvseId] {
 
   def apply(evseId: String): Option[T] = tryParse(evseId).toOption
 
-  private[mobilityid] def tryParse(evseId: String): Either[ParseFailure, T] = {
+  def tryParse(evseId: String): Either[ParseFailure, T] = {
     val IdRegex = EvseIdRegex
     evseId match {
-      case IdRegex(c, o, po) =>
-        try Right(apply(c, o, po))
-        catch { case e: ValidationException => Left(e.toParseFailure) }
+      case IdRegex(c, o, po) => ValidationException.attempt(apply(c, o, po))
       case _ => Left(ParseFailure(s"Invalid $Description EVSE ID: $evseId", diagnose(evseId)))
     }
   }
@@ -119,7 +117,7 @@ object EvseId {
 
   // ISO is tried first, then DIN. The reason is the one of the format the input looks like: a
   // leading letter is ISO, a leading `+` or digit is DIN, anything else is `format`.
-  private[mobilityid] def tryParse(evseId: String): Either[ParseFailure, EvseId] =
+  def tryParse(evseId: String): Either[ParseFailure, EvseId] =
     EvseIdIso.tryParse(evseId) match {
       case Right(iso) => Right(iso)
       case Left(iso) =>

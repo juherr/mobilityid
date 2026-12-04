@@ -32,6 +32,8 @@ object ProviderId {
   def isValid(id: String): Boolean = PartyCode.isValid(id)
 
   def apply(id: String): ProviderId = ProviderIdImpl(PartyCode(id, ParseFailureReason.ProviderId))
+
+  def tryParse(id: String): Either[ParseFailure, ProviderId] = ValidationException.attempt(apply(id))
 }
 
 sealed trait CountryId {
@@ -62,6 +64,8 @@ object CountryCode {
       ParseFailureReason.CountryCode
     )
 
+  def tryParse(countryCode: String): Either[ParseFailure, CountryCode] =
+    ValidationException.attempt(apply(countryCode))
 }
 
 sealed trait PhoneCountryCode extends CountryId
@@ -86,6 +90,8 @@ object PhoneCountryCode {
       ParseFailureReason.PhoneCountryCode
     )
 
+  def tryParse(countryCode: String): Either[ParseFailure, PhoneCountryCode] =
+    ValidationException.attempt(apply(countryCode))
 }
 
 /**
@@ -119,6 +125,13 @@ object PartyId {
         case e: IllegalArgumentException => None
       }
     case _ => None
+  }
+
+  /** Fails with `format` when the shape is wrong, else with the reason of the country or party code. */
+  def tryParse(partyId: String): Either[ParseFailure, PartyId] = partyId match {
+    case Regex(cc, partyCode) =>
+      ValidationException.attempt(PartyIdImpl(CountryCode(cc), PartyCode(partyCode, ParseFailureReason.ProviderId)))
+    case _ => Left(ParseFailure(s"Invalid party ID: $partyId", ParseFailureReason.Format))
   }
 
   def apply(countryCode: CountryCode, providerId: ProviderId): PartyId = providerId match {
