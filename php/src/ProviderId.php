@@ -46,8 +46,9 @@ final readonly class ProviderId implements \Stringable
             return new self(strtoupper($id)); // Ensure uppercase as per Scala's PartyCodeImpl
         }
 
-        throw new \InvalidArgumentException(
-            "Provider ID must have a length of 3 and be ASCII letters or digits. (Was: {$id})"
+        throw new ValidationException(
+            "Provider ID must have a length of 3 and be ASCII letters or digits. (Was: {$id})",
+            ParseFailureReason::ProviderId
         );
     }
 

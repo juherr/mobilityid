@@ -56,8 +56,34 @@ fixtures, written for PHP 8.4+.
 ## API Design Decisions
 
 - PHP API is idiomatic, not a 1:1 Scala mirror.
-- Strict factories (`of(...)`, `ofParts(...)`) throw `InvalidArgumentException`; forgiving
-  parsers (`opt(...)`, `parse(...)`) return `?T`.
+- Strict factories (`of(...)`, `ofParts(...)`), conversions and check-digit functions throw
+  `ValidationException`, a subclass of `InvalidArgumentException`, so existing
+  `catch (\InvalidArgumentException)` blocks keep working; forgiving parsers (`opt(...)`,
+  `parse(...)`) return `?T`.
+- `ValidationException::$reason` is a `ParseFailureReason` backed enum whose values are the
+  stable codes shared by every port (`format`, `country-code`, `phone-country-code`,
+  `provider-id`, `operator-id`, `id-type`, `power-outlet-id`, `instance`, `check-digit`,
+  `unconvertible`): count failures or report a broken record on it, show the message to humans.
+  The table and the attribution rules are in [`ts/README.md`](../ts/README.md#api-design), the
+  source of truth. In short:
+  - a component code is given only when the failing component is certain, anything else is
+    `format`;
+  - a full EVSE id is split only in its starred form (`FR*DEMO*E1` is `operator-id`,
+    `NL*TNM*840*6487` is `id-type`); the compact or mixed form is `format`;
+  - `EvseId::of()` reports the reason of the format the input looks like (a leading letter is
+    ISO, a leading `+` or digit is DIN), `EvseId::ofParts()` the one of the format that failed
+    on the later part (country, operator, power outlet), ISO on a tie;
+  - every conversion PHP refuses is `unconvertible`, ISO to EMI3 included: unlike TypeScript and
+    Go, PHP never converts an ISO contract id to EMI3.
+
+  ```php
+  try {
+      EvseId::of('FR*DEMO*E1');
+  } catch (ValidationException $e) {
+      $e->reason;        // ParseFailureReason::OperatorId
+      $e->reason->value; // 'operator-id'
+  }
+  ```
 - Domain types are immutable: every value object is a `final readonly class` (the two shared
   bases are `abstract readonly class`), so their public properties are read-only.
 - The contract-id and EVSE-id standards are marker interfaces (`ContractIdStandard\Iso`,

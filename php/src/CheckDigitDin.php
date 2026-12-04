@@ -45,7 +45,7 @@ final class CheckDigitDin
             $value = strpos(self::ALPHABET, $char);
             if ($value === false) {
                 // Scala version throws sys.error, translating to InvalidArgumentException
-                throw new \InvalidArgumentException("Invalid character in contract ID: {$char}");
+                throw new ValidationException("Invalid character in contract ID: {$char}");
             }
             $lookupResults[] = $value;
         }

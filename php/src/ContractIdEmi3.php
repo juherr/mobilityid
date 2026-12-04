@@ -42,7 +42,7 @@ final readonly class ContractIdEmi3 extends AbstractContractId implements Emi3
             return self::ofParts(CountryCode::of($matches[1]), ProviderId::of($matches[2]), $matches[3], $matches[4] ?? null);
         }
 
-        throw new \InvalidArgumentException(
+        throw new ValidationException(
             "'{$contractIdString}' is not a valid Contract Id for EMI3"
         );
     }
@@ -53,12 +53,14 @@ final readonly class ContractIdEmi3 extends AbstractContractId implements Emi3
         string $instanceValue,
         ?string $checkDigit = null
     ): self {
+        ContractIdParser::assertEmi3Instance($instanceValue);
         $instanceValue = strtoupper($instanceValue);
         $computedCheckDigit = ContractIdParser::computeEmi3CheckDigit($countryCode->cc . $providerId->id . $instanceValue);
 
         if ($checkDigit !== null && strtoupper($checkDigit) !== $computedCheckDigit) {
-            throw new \InvalidArgumentException(
-                "Given check digit '{$checkDigit}' is not equal to computed '{$computedCheckDigit}'"
+            throw new ValidationException(
+                "Given check digit '{$checkDigit}' is not equal to computed '{$computedCheckDigit}'",
+                ParseFailureReason::CheckDigit
             );
         }
 

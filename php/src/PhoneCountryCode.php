@@ -49,8 +49,9 @@ final readonly class PhoneCountryCode implements \Stringable
             return new self($formattedCountryCode);
         }
 
-        throw new \InvalidArgumentException(
-            "Phone Country Code must start with a '+' sign and be followed by 1-3 digits. (Was: {$phoneCountryCode})"
+        throw new ValidationException(
+            "Phone Country Code must start with a '+' sign and be followed by 1-3 digits. (Was: {$phoneCountryCode})",
+            ParseFailureReason::PhoneCountryCode
         );
     }
 

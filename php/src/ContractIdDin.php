@@ -42,7 +42,7 @@ final readonly class ContractIdDin extends AbstractContractId implements Din
             return self::ofParts(CountryCode::of($matches[1]), ProviderId::of($matches[2]), $matches[3], $matches[4] ?? null);
         }
 
-        throw new \InvalidArgumentException(
+        throw new ValidationException(
             "'{$contractIdString}' is not a valid Contract Id for DIN SPEC 91286"
         );
     }
@@ -53,12 +53,14 @@ final readonly class ContractIdDin extends AbstractContractId implements Din
         string $instanceValue,
         ?string $checkDigit = null
     ): self {
+        ContractIdParser::assertDinInstance($instanceValue);
         $instanceValue = strtoupper($instanceValue);
         $computedCheckDigit = ContractIdParser::computeDinCheckDigit($countryCode->cc . $providerId->id . $instanceValue);
 
         if ($checkDigit !== null && strtoupper($checkDigit) !== $computedCheckDigit) {
-            throw new \InvalidArgumentException(
-                "Given check digit '{$checkDigit}' is not equal to computed '{$computedCheckDigit}'"
+            throw new ValidationException(
+                "Given check digit '{$checkDigit}' is not equal to computed '{$computedCheckDigit}'",
+                ParseFailureReason::CheckDigit
             );
         }
 

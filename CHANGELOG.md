@@ -47,6 +47,11 @@ which requires a dated section for the version below and a matching file in
   factories throw `ValidationException` (an `IllegalArgumentException`) and `convertTo` throws
   `ContractIdConversionException` (an `IllegalStateException`), both carrying `reason()`;
   existing messages are unchanged; new tolerant `MobilityIdParsers.parsePartyId` (#94).
+- **PHP:** every strict factory, conversion and check-digit function throws
+  `ValidationException`, a subclass of `InvalidArgumentException` (existing `catch` blocks and
+  messages are unchanged), whose `reason` is a `ParseFailureReason` backed enum carrying the
+  same ten codes as TypeScript. Full EVSE ids are attributed like in TypeScript; every
+  conversion PHP refuses, ISO to EMI3 included, is `unconvertible` (#94).
 
 - **Repository:** the dependency review of pull requests, Java graph included, is now computed
   from `main` for every pull request (forks and Dependabot included) and published as the
@@ -104,6 +109,16 @@ which requires a dated section for the version below and a matching file in
   JDK's `Locale.getISOCountries()`, the reference source, like Go.
 - **PHP:** `CountryCode` accepted `XK`, a user-assigned code `league/iso3166` ships beyond
   ISO 3166-1; it is now rejected like in the other ports.
+- **PHP:** `ContractIdIso::ofParts`, `ContractIdEmi3::ofParts` and `ContractIdDin::ofParts`
+  validate the instance value against their standard, as the other ports do, and throw
+  `<instance> is not a valid instance value for <standard> format`, reason `instance` (#94).
+  This is an observable change: EMI3 accepted an instance without the leading `C`
+  (`000122045`) and DIN one of any length, which are now rejected; an ISO instance of the
+  wrong length used to surface as a check-digit input error (`Code must have a length of 14`).
+- **PHP:** `EvseId::ofParts` ranks the ISO and DIN failures like Scala and TypeScript (country,
+  then operator, then power outlet; the later part wins, ISO on a tie), so
+  `('+49', 'AB7', '840')` reports the DIN `operator-id` rather than the ISO country code. The
+  message, which carries both failures, is unchanged (#94).
 - **Go:** `CountryCode` accepted 36 CLDR region codes that ISO 3166-1 does not assign (`UK`,
   `EU`, `XK`, `AN`, `SU`, `DD`, `YU`, ...), diverging from Scala and Java. The
   list is now generated from the JDK's `Locale.getISOCountries()`, the reference source.

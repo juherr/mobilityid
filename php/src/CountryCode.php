@@ -68,8 +68,9 @@ final readonly class CountryCode implements \Stringable
             return new self(strtoupper($countryCode));
         }
 
-        throw new \InvalidArgumentException(
-            "Country Code must be valid according to ISO 3166-1 alpha-2. (Was: {$countryCode})"
+        throw new ValidationException(
+            "Country Code must be valid according to ISO 3166-1 alpha-2. (Was: {$countryCode})",
+            ParseFailureReason::CountryCode
         );
     }
 

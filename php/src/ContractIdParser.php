@@ -26,7 +26,43 @@ final class ContractIdParser
 {
     private const string CHECK_DIGIT_REGEX = '([A-Za-z0-9])';
 
+    private const string ISO_INSTANCE_REGEX = '([A-Za-z0-9]{9})';
+
+    private const string EMI3_INSTANCE_REGEX = '([Cc][A-Za-z0-9]{8})';
+
+    private const string DIN_INSTANCE_REGEX = '([A-Za-z0-9]{6})';
+
     private function __construct() {} // Prevent instantiation
+
+    /**
+     * @internal
+     *
+     * @throws ValidationException
+     */
+    public static function assertIsoInstance(string $instanceValue): void
+    {
+        self::assertInstance($instanceValue, self::ISO_INSTANCE_REGEX, 'ISO 15118-1');
+    }
+
+    /**
+     * @internal
+     *
+     * @throws ValidationException
+     */
+    public static function assertEmi3Instance(string $instanceValue): void
+    {
+        self::assertInstance($instanceValue, self::EMI3_INSTANCE_REGEX, 'EMI3');
+    }
+
+    /**
+     * @internal
+     *
+     * @throws ValidationException
+     */
+    public static function assertDinInstance(string $instanceValue): void
+    {
+        self::assertInstance($instanceValue, self::DIN_INSTANCE_REGEX, 'DIN SPEC 91286');
+    }
 
     public static function getIsoFullRegex(): string
     {
@@ -35,7 +71,7 @@ final class ContractIdParser
                . '(?:-?)'
                . ProviderId::getRegex() // ProviderId contains the PartyCode regex
                . '(?:-?)'
-               . '([A-Za-z0-9]{9})' // InstanceRegex for ISO
+               . self::ISO_INSTANCE_REGEX
                . '(?:(?:-?)'
                . self::CHECK_DIGIT_REGEX
                . ')?$/';
@@ -48,7 +84,7 @@ final class ContractIdParser
                . '(?:-?)'
                . ProviderId::getRegex() // ProviderId contains the PartyCode regex
                . '(?:-?)'
-               . '([Cc][A-Za-z0-9]{8})' // InstanceRegex for EMI3
+               . self::EMI3_INSTANCE_REGEX
                . '(?:(?:-?)'
                . self::CHECK_DIGIT_REGEX
                . ')?$/';
@@ -61,7 +97,7 @@ final class ContractIdParser
                . '(?:[*-]?)'
                . ProviderId::getRegex() // ProviderId contains the PartyCode regex
                . '(?:[*-]?)'
-               . '([A-Za-z0-9]{6})' // InstanceRegex for DIN
+               . self::DIN_INSTANCE_REGEX
                . '(?:(?:[*-]?)'
                . self::CHECK_DIGIT_REGEX
                . ')?$/';
@@ -80,5 +116,21 @@ final class ContractIdParser
     public static function computeDinCheckDigit(string $input): string
     {
         return CheckDigitDin::calculate($input);
+    }
+
+    /**
+     * Throws when the instance value does not match its standard's pattern, so that a wrong
+     * length or character is reported as `instance` rather than as a check-digit input error.
+     *
+     * @throws ValidationException
+     */
+    private static function assertInstance(string $instanceValue, string $instanceRegex, string $standardName): void
+    {
+        if (preg_match('/^' . $instanceRegex . '$/', $instanceValue) !== 1) {
+            throw new ValidationException(
+                "{$instanceValue} is not a valid instance value for {$standardName} format",
+                ParseFailureReason::Instance
+            );
+        }
     }
 }

@@ -47,8 +47,11 @@ from `php/`.
   `mixed` leaks, `preg_match(...) === 1` rather than truthiness, no ignore entries.
 - Rector dry run is a hard gate: if Rector wants to change a file, apply it (or skip the rule in
   `rector.php` with a comment explaining why, as done for the two PHPUnit rules).
-- Mirror the Scala shape: strict factories throw `InvalidArgumentException`, forgiving parsers
+- Mirror the Scala shape: strict factories throw `ValidationException` (an
+  `InvalidArgumentException`) with the `ParseFailureReason` of the failing part, forgiving parsers
   return `?T`, `readonly` value objects, canonical `__toString()`; uppercase once at the factory.
+  New reason vectors go to `tests/ParseFailureReasonTest.php`, mirroring
+  `ts/test/try-parse.test.ts`.
 - Keep the check-digit code free of static caches (Infection attributes lazily initialised code
   to the first test only); every mutant on it must be killed by the fixtures in
   `tests/fixtures/`.

@@ -47,8 +47,9 @@ final readonly class EvseIdIso extends AbstractEvseId implements Iso
             return new self($countryCode, $operatorId, $powerOutletId);
         }
 
-        throw new \InvalidArgumentException(
-            "'{$evseIdString}' is not a valid ISO EVSE ID"
+        throw new ValidationException(
+            "'{$evseIdString}' is not a valid ISO EVSE ID",
+            self::diagnose($evseIdString)
         );
     }
 
@@ -63,8 +64,9 @@ final readonly class EvseIdIso extends AbstractEvseId implements Iso
         // by the renderer, so a leading `E` given here belongs to the power outlet id.
         $regex = '/^' . EvseIdParser::getIsoPowerOutletIdRegex() . '$/';
         if (preg_match($regex, $normalizedPowerOutletId) !== 1) {
-            throw new \InvalidArgumentException(
-                "'" . self::ID_TYPE . $normalizedPowerOutletId . "' is not a valid ISO Power Outlet ID"
+            throw new ValidationException(
+                "'" . self::ID_TYPE . $normalizedPowerOutletId . "' is not a valid ISO Power Outlet ID",
+                ParseFailureReason::PowerOutletId
             );
         }
 
@@ -93,5 +95,39 @@ final readonly class EvseIdIso extends AbstractEvseId implements Iso
         } catch (\InvalidArgumentException) {
             return null;
         }
+    }
+
+    /**
+     * Names the failing segment of an ISO EVSE id the full pattern rejected. Only the starred form
+     * `country*operator*Eoutlet` splits reliably; compact or mixed forms are `Format`.
+     */
+    private static function diagnose(string $evseIdString): ParseFailureReason
+    {
+        $segments = explode(self::SEPARATOR, $evseIdString);
+        if (\count($segments) < 3) {
+            return ParseFailureReason::Format;
+        }
+        [$country, $operator] = $segments;
+        // A first segment starting with a country and an operator without separator, or a second
+        // one starting with an operator and the id type: the input is compact or mixes the compact
+        // and starred forms (a power outlet id may hold separators), so it cannot be split.
+        if (preg_match('/^[A-Za-z]{2}[A-Za-z0-9]{3}/', $country) === 1
+            || preg_match('/^[A-Za-z0-9]{3}[Ee]/', $operator) === 1) {
+            return ParseFailureReason::Format;
+        }
+        if (! CountryCode::isValid($country)) {
+            return ParseFailureReason::CountryCode;
+        }
+        if (! OperatorIdIso::isValid($operator)) {
+            return ParseFailureReason::OperatorId;
+        }
+        $typedPowerOutletId = implode(self::SEPARATOR, \array_slice($segments, 2));
+        if (! str_starts_with(strtoupper($typedPowerOutletId), self::ID_TYPE)) {
+            return ParseFailureReason::IdType;
+        }
+
+        // The pattern matches whenever every segment is valid, so the power outlet id is the
+        // only part left to blame.
+        return ParseFailureReason::PowerOutletId;
     }
 }
