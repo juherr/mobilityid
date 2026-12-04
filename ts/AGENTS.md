@@ -19,10 +19,14 @@ command below from `ts/`.
 ## Toolchain
 
 - Bun (package manager, the version in `packageManager` is what `vp`/`setup-vp` run; `engines.bun`
-  is the consumer floor) + Vite+ (`vp`), Node 24 (`mise.toml`). Not pnpm, not bare Vitest.
+  is the consumer floor) + Vite+ (`vp`), Node 26 (`mise.toml`). Not pnpm, not bare Vitest.
 - `@vitest/coverage-v8` is pinned to the exact Vitest version Vite+ bundles (`vp --version`):
-  Vite+ refuses any other one at startup. Bump it by hand with the `vite-plus` update that moves
-  the bundled Vitest; Renovate is told not to touch it (`.github/renovate.json`).
+  Vite+ refuses any other one at startup. Renovate proposes it in the same `vite-plus` PR as the
+  `vite-plus` update, at the Vitest version that release bundles (custom datasource
+  `vite-plus-vitest` in `.github/renovate.json`), never at the registry's latest Vitest. A manual
+  bump follows the same rule: `npm view vite-plus@<version> dependencies.vitest`.
+- Renovate handles `ts/package.json` with its `bun` manager (there is a `bun.lock`), which
+  supersedes `npm`: a package rule that lists only `npm` never applies here.
 - TypeScript 6 is the supported baseline and an explicit devDependency (Vite+ does not ship
   `tsc`); Renovate keeps it `<7`. TypeScript 7 is a compatibility canary only (`ts-next` job in
   `ci-ts.yml`: TS 7 `tsc` on sources/tests/config, then `scripts/verify-package.sh` with it).
