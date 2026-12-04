@@ -117,15 +117,7 @@ private case class PartyIdImpl(countryCode: CountryCode, party: PartyCode) exten
 object PartyId {
   private val Regex = s"([A-Za-z]{2})[-*]?${PartyCode.Regex}".r
 
-  def apply(partyId: String): Option[PartyId] = partyId match {
-    case Regex(cc, partyCode) =>
-      try
-        Some(PartyIdImpl(CountryCode(cc), PartyCode(partyCode, ParseFailureReason.ProviderId)))
-      catch {
-        case e: IllegalArgumentException => None
-      }
-    case _ => None
-  }
+  def apply(partyId: String): Option[PartyId] = tryParse(partyId).toOption
 
   /** Fails with `format` when the shape is wrong, else with the reason of the country or party code. */
   def tryParse(partyId: String): Either[ParseFailure, PartyId] = partyId match {

@@ -173,9 +173,7 @@ object EvseIdDin extends EvseIdFormat[EvseIdDin] {
     EvseId.segments(evseId) match {
       case Some((country, operator, rest))
           if !CountryAndOperatorPrefix.matches(country) && !OverlongOperator.matches(operator) =>
-        validate(country, operator, rest.mkString("*")).left.toOption.fold[ParseFailureReason](
-          ParseFailureReason.Format
-        )(_.reason)
+        validate(country, operator, rest.mkString("*")).fold(_.reason, _ => ParseFailureReason.Format)
       case _ => ParseFailureReason.Format
     }
 }
