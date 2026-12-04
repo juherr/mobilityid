@@ -104,10 +104,14 @@ which requires a dated section for the version below and a matching file in
   operator) are now wrapped as EVSE id errors instead of being returned bare.
 - **PHP:** `PartyId::of()` now has a real test for the rejection of a DIN operator id longer
   than three digits, replacing an `assertTrue(true)` placeholder.
-- **TypeScript:** `EvseIdIso.fromParts` and `EvseId.fromParts` no longer drop a leading `E` from
-  the power outlet id; as in Scala and Java, `("NL", "TNM", "E840*6487")` keeps
-  `powerOutletId === "E840*6487"` and renders `NL*TNM*EE840*6487`. Found by the new
-  render/parse round-trip property.
+- **TypeScript:** parsing (`EvseIdIso.parseStrict`, `EvseId.parse`,
+  `MobilityIdParsers.parseEvseId` and their `tryParse` variants) and `EvseIdIso.fromParts` /
+  `EvseId.fromParts` no longer drop a leading `E` from the power outlet id. In 0.0.1,
+  `IE*EPO*EEP7057*1` (outlet `EP70571`) and `IE*EPO*EP7057*1` (outlet `P70571`) both compacted
+  to `IEEPOEP70571`; the first now renders `IEEPOEEP70571`, so the two EVSEs stay distinct
+  (#108). As in Scala and Java, `("NL", "TNM", "E840*6487")` keeps
+  `powerOutletId === "E840*6487"` and renders `NL*TNM*EE840*6487`. The same vectors now pin
+  this in every port.
 - **PHP:** `EvseIdIso::ofParts` and `EvseId::ofParts` no longer drop a leading `E` from the power
   outlet id; as in Scala, Java, Go and TypeScript, `("NL", "TNM", "E840*6487")` keeps
   `powerOutletId === 'E840*6487'` and renders `NL*TNM*EE840*6487` (the first `E` is the ISO id

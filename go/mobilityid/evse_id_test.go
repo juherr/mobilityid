@@ -237,3 +237,42 @@ func TestNewEvseIDFromPartsKeepsLeadingE(t *testing.T) {
 		t.Fatalf("round trip lost the leading E: %q", reparsed.powerOutletID)
 	}
 }
+
+// The first E after the operator is the id type; a power outlet id may itself start with E, so a
+// doubled E names a different EVSE and the compact forms stay distinct (#108).
+func TestEvseIDKeepsLeadingEInPowerOutletID(t *testing.T) {
+	tests := []struct {
+		input         string
+		powerOutletID string
+		compact       string
+	}{
+		{input: "IE*EPO*EEP7057*1", powerOutletID: "EP7057*1", compact: "IEEPOEEP70571"},
+		{input: "IE*EPO*EP7057*1", powerOutletID: "P7057*1", compact: "IEEPOEP70571"},
+		{input: "FR*55C*EEFR45360", powerOutletID: "EFR45360", compact: "FR55CEEFR45360"},
+		{input: "FR*55C*EFR45360", powerOutletID: "FR45360", compact: "FR55CEFR45360"},
+		{input: "IEEPOEEP70571", powerOutletID: "EP70571", compact: "IEEPOEEP70571"},
+		{input: "ie*epo*eep7057*1", powerOutletID: "EP7057*1", compact: "IEEPOEEP70571"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.input, func(t *testing.T) {
+			iso, err := NewEvseIDISO(tt.input)
+			if err != nil {
+				t.Fatalf("NewEvseIDISO() unexpected error: %v", err)
+			}
+			if iso.powerOutletID != tt.powerOutletID || iso.ToCompactString() != tt.compact {
+				t.Fatalf("NewEvseIDISO() = %q / %q, want %q / %q", iso.powerOutletID, iso.ToCompactString(), tt.powerOutletID, tt.compact)
+			}
+
+			for name, parse := range map[string]func(string) (*EvseID, error){"NewEvseID": NewEvseID, "ParseEvseID": ParseEvseID} {
+				generic, err := parse(tt.input)
+				if err != nil {
+					t.Fatalf("%s() unexpected error: %v", name, err)
+				}
+				if !generic.IsISO() || generic.PowerOutletID() != tt.powerOutletID || generic.iso.ToCompactString() != tt.compact {
+					t.Fatalf("%s() = %q (ISO %t), want ISO %q / %q", name, generic, generic.IsISO(), tt.powerOutletID, tt.compact)
+				}
+			}
+		})
+	}
+}

@@ -16,7 +16,7 @@
 
 import { describe, expect, it } from "vite-plus/test";
 
-import { MobilityIdParsers } from "../src/index.js";
+import { EvseIdIso, MobilityIdParsers } from "../src/index.js";
 
 describe("MobilityIdParsers", () => {
   it("exposes parsing helpers", () => {
@@ -50,5 +50,24 @@ describe("MobilityIdParsers", () => {
     expect(MobilityIdParsers.parseProviderId("T|M")).toBeNull();
     expect(MobilityIdParsers.parseContractIdIso("NL-TNM-000122045-X")).toBeNull();
     expect(MobilityIdParsers.parseEvseId("NL*TNM*840*6487")).toBeNull();
+  });
+
+  // A power outlet id may itself start with E: a doubled E names a different EVSE (#108).
+  it.each([
+    ["IE*EPO*EEP7057*1", "IEEPOEEP70571"],
+    ["IE*EPO*EP7057*1", "IEEPOEP70571"],
+    ["FR*55C*EEFR45360", "FR55CEEFR45360"],
+    ["FR*55C*EFR45360", "FR55CEFR45360"],
+    ["IEEPOEEP70571", "IEEPOEEP70571"],
+    ["ie*epo*eep7057*1", "IEEPOEEP70571"],
+  ])("keeps the power outlet id of %s whole", (raw, compact) => {
+    const generic = MobilityIdParsers.parseEvseId(raw);
+    expect(generic).toBeInstanceOf(EvseIdIso);
+    expect((generic as EvseIdIso).toCompactString()).toBe(compact);
+    expect(MobilityIdParsers.parseEvseIdIso(raw)?.toCompactString()).toBe(compact);
+    const tried = MobilityIdParsers.tryParseEvseId(raw);
+    expect(tried.ok && tried.value instanceof EvseIdIso && tried.value.toCompactString()).toBe(
+      compact,
+    );
   });
 });

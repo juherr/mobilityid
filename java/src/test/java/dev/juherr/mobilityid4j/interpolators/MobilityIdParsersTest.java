@@ -18,7 +18,10 @@ package dev.juherr.mobilityid4j.interpolators;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.juherr.mobilityid4j.EvseIdIso;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class MobilityIdParsersTest {
     @Test
@@ -34,5 +37,24 @@ class MobilityIdParsersTest {
         assertThat(MobilityIdParsers.parsePhoneCountryCode("+31")).isNotNull();
         assertThat(MobilityIdParsers.parseOperatorIdIso("TNM")).isNotNull();
         assertThat(MobilityIdParsers.parseOperatorIdDin("456")).isNotNull();
+    }
+
+    // A power outlet id may itself start with E: a doubled E names a different EVSE (#108).
+    @ParameterizedTest
+    @CsvSource({
+        "IE*EPO*EEP7057*1, IEEPOEEP70571",
+        "IE*EPO*EP7057*1, IEEPOEP70571",
+        "FR*55C*EEFR45360, FR55CEEFR45360",
+        "FR*55C*EFR45360, FR55CEFR45360",
+        "IEEPOEEP70571, IEEPOEEP70571",
+        "ie*epo*eep7057*1, IEEPOEEP70571"
+    })
+    void keepsPowerOutletIdStartingWithE(String raw, String compact) {
+        assertThat(MobilityIdParsers.parseEvseId(raw))
+                .isInstanceOfSatisfying(
+                        EvseIdIso.class, id -> assertThat(id.toCompactString()).isEqualTo(compact));
+        assertThat(MobilityIdParsers.parseEvseIdIso(raw))
+                .isInstanceOfSatisfying(
+                        EvseIdIso.class, id -> assertThat(id.toCompactString()).isEqualTo(compact));
     }
 }
