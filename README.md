@@ -104,7 +104,9 @@ that its ContractId "must follow the specification for EMAID in ISO/IEC 15118-2 
   id is rejected (`NL-TNM-C00122045-X` fails, the expected digit is `K`).
   [OICP 2.3](https://github.com/hubject/oicp/blob/master/OICP-2.3/OICP%202.3%20EMP/03_EMP_Data_Types.asciidoc)
   `EvcoIDType` is stricter: its ISO pattern ends with a mandatory check digit and requires the `C`
-  prefix, so render the full form before sending an id to Hubject.
+  prefix. Before sending an id in that field, check that its instance starts with `C` (an EMI3
+  id, or an ISO id that converts to EMI3) and render it with its check digit (`toString` or
+  `toCompactString`); rendering alone does not add a missing `C`.
 - **Length.** OCHP: "Each Contract-ID has a fixed length of at least fourteen and at most fifteen
   characters excluding the optional hyphens or seventeen respectively eighteen characters
   including the optional separators." The parsers accept the 14-character compact form (no check
@@ -116,9 +118,16 @@ that its ContractId "must follow the specification for EMAID in ISO/IEC 15118-2 
 - **Separators.** OCHP: "If the hyphenated representation is chosen, the separators must be set at
   all three places." OICP's `EvcoIDType` pattern makes each hyphen optional on its own
   (`[A-Za-z]{2}\-?[A-Za-z0-9]{3}\-?C[A-Za-z0-9]{8}\-?…`) and says "The optional separating
-  character must be “-“." The parsers of every port are lenient: each of the three hyphens is
-  optional independently of the others, so ids with mixed separator placement are accepted.
-  Any other separator (`*`, a space, a doubled hyphen) is rejected.
+  character must be “-“." Hubject's
+  [Plug and Charge EMAID article](https://support.hubject.com/hc/en-us/articles/8946415679645-2-4-E-Mobility-Authentication-Identifier-EMAID)
+  is stricter than OICP: its pattern `/[a-z]{2}(-?)[\da-z]{3}\1[\da-z]{9}(\1[\da-z])?/i` reuses
+  the first separator for the others, so the hyphens are all present or all absent, and "the
+  Hubject ecosystem will always remove Hyphens from the EMAID". The parsers of every port are
+  lenient: each of the three hyphens is optional independently of the others, so ids with mixed
+  separator placement are accepted. Any other separator (`*`, a space, a doubled hyphen) is
+  rejected. A mixed form such as `NL-TNMC00122045K` matches neither the OCHP rule nor Hubject's
+  pattern: render the id in one consistent form (`toString` or `toCompactString`) before sending
+  it.
 
 | Input | Parsed (ISO and EMI3) | Note |
 |---|---|---|
