@@ -51,7 +51,7 @@ which requires a dated section for the version below and a matching file in
   `ValidationException`, a subclass of `InvalidArgumentException` (existing `catch` blocks and
   messages are unchanged), whose `reason` is a `ParseFailureReason` backed enum carrying the
   same ten codes as TypeScript. Full EVSE ids are attributed like in TypeScript; every
-  conversion PHP refuses, ISO to EMI3 included, is `unconvertible` (#94).
+  conversion PHP refuses is `unconvertible` (#94).
 
 - **Repository:** the dependency review of pull requests, Java graph included, is now computed
   from `main` for every pull request (forks and Dependabot included) and published as the

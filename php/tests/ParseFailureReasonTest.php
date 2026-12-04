@@ -210,12 +210,7 @@ final class ParseFailureReasonTest extends TestCase
         yield 'ISO to EMI3 with an ISO instance' => [
             static fn (): ContractIdEmi3 => ContractIdIso::of('NL-TNM-000122045-U')->convertToEmi3(),
             ParseFailureReason::Unconvertible,
-            'Conversion from Juherr\MobilityId\ContractIdIso to ContractIdEmi3 is not supported.',
-        ];
-
-        yield 'ISO to EMI3 with an EMI3 instance' => [
-            static fn (): ContractIdEmi3 => ContractIdIso::of('NL-TNM-C00122045-K')->convertToEmi3(),
-            ParseFailureReason::Unconvertible,
+            'NL-TNM-000122045-U cannot be converted to EMI3 format',
         ];
 
         yield 'DIN to DIN' => [

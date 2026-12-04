@@ -73,8 +73,9 @@ fixtures, written for PHP 8.4+.
   - `EvseId::of()` reports the reason of the format the input looks like (a leading letter is
     ISO, a leading `+` or digit is DIN), `EvseId::ofParts()` the one of the format that failed
     on the later part (country, operator, power outlet), ISO on a tie;
-  - every conversion PHP refuses is `unconvertible`, ISO to EMI3 included: unlike TypeScript and
-    Go, PHP never converts an ISO contract id to EMI3.
+  - every conversion PHP refuses is `unconvertible`, ISO to EMI3 included: like the other
+    ports, PHP converts an ISO contract id to EMI3 only when its instance is EMI3-shaped
+    (starts with `C`), keeping its check digit.
 
   ```php
   try {
