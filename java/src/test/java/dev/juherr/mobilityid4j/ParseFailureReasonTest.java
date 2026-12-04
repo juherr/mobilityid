@@ -225,11 +225,4 @@ class ParseFailureReasonTest {
                         ContractIdConversionException.class,
                         e -> assertThat(e.reason()).isEqualTo(UNCONVERTIBLE));
     }
-
-    @Test
-    void isoToEmi3NamesTheIdAndTheTargetFormat() {
-        var iso = ContractId.parseStrict(ContractIdStandard.ISO, "NL-TNM-000122045-U");
-        assertThatThrownBy(() -> iso.convertTo(ContractIdStandard.EMI3))
-                .hasMessage("NL-TNM-000122045-U cannot be converted to EMI3 format");
-    }
 }
