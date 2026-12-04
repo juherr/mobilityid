@@ -117,12 +117,38 @@ class ContractIdSeparatorPolicyTest {
     }
 
     @Test
-    void defaultEntryPointsStayLenient() {
-        assertThat(ContractId.parseStrict(ContractIdStandard.ISO, "NL-TNMC00122045K"))
-                .hasToString("NL-TNM-C00122045-K");
+    void defaultEntryPointsApplyTheConsistentPolicy() {
+        var thrown = catchThrowableOfType(
+                ValidationException.class, () -> ContractId.parseStrict(ContractIdStandard.ISO, "NL-TNMC00122045K"));
+        assertThat(thrown).isNotNull();
+        assertThat(thrown.reason()).isEqualTo(FORMAT);
+        assertThat(thrown)
+                .hasMessage("NL-TNMC00122045K does not follow the CONSISTENT separator policy for "
+                        + ContractIdStandard.ISO.displayName());
         assertThat(ContractId.parse(ContractIdStandard.EMI3, "NLTNMC00122045-K"))
-                .hasToString("NL-TNM-C00122045-K");
+                .isNull();
         assertThat(ContractId.tryParse(ContractIdStandard.DIN, "NL*TNM-122045*0"))
+                .isEqualTo(new ParseResult.Failure<>(
+                        "NL*TNM-122045*0 does not follow the CONSISTENT separator policy for "
+                                + ContractIdStandard.DIN.displayName(),
+                        FORMAT));
+
+        assertThat(ContractId.parseStrict(ContractIdStandard.ISO, "NL-TNM-C00122045"))
+                .hasToString("NL-TNM-C00122045-K");
+        assertThat(ContractId.parse(ContractIdStandard.EMI3, "NLTNMC00122045K")).hasToString("NL-TNM-C00122045-K");
+        assertThat(ContractId.tryParse(ContractIdStandard.ISO, "NL-TNM-C00122045-K"))
+                .isInstanceOf(ParseResult.Success.class);
+        assertThat(ContractId.tryParse(ContractIdStandard.DIN, "NL*TNM*122045*0"))
+                .isInstanceOf(ParseResult.Success.class);
+    }
+
+    @Test
+    void explicitLenientPolicyKeepsTheOldBehaviour() {
+        assertThat(ContractId.parseStrict(ContractIdStandard.ISO, "NL-TNMC00122045K", SeparatorPolicy.LENIENT))
+                .hasToString("NL-TNM-C00122045-K");
+        assertThat(ContractId.parse(ContractIdStandard.EMI3, "NLTNMC00122045-K", SeparatorPolicy.LENIENT))
+                .hasToString("NL-TNM-C00122045-K");
+        assertThat(ContractId.tryParse(ContractIdStandard.DIN, "NL*TNM-122045*0", SeparatorPolicy.LENIENT))
                 .isInstanceOf(ParseResult.Success.class);
     }
 

@@ -91,7 +91,8 @@ public final class ContractId {
     }
 
     /**
-     * Parses and validates an identifier for a specific standard.
+     * Parses and validates an identifier for a specific standard under the {@link
+     * SeparatorPolicy#CONSISTENT} separator policy, the default.
      *
      * @param standard identifier standard
      * @param raw contract ID string
@@ -99,7 +100,7 @@ public final class ContractId {
      * @throws IllegalArgumentException if parsing or validation fails
      */
     public static ContractId parseStrict(ContractIdStandard standard, String raw) {
-        return parseStrict(standard, raw, SeparatorPolicy.LENIENT);
+        return parseStrict(standard, raw, SeparatorPolicy.CONSISTENT);
     }
 
     /**
@@ -138,14 +139,15 @@ public final class ContractId {
     }
 
     /**
-     * Parses and validates an identifier for a specific standard.
+     * Parses and validates an identifier for a specific standard under the {@link
+     * SeparatorPolicy#CONSISTENT} separator policy, the default.
      *
      * @param standard identifier standard
      * @param raw contract ID string
      * @return parsed contract ID, or {@code null} when invalid
      */
     public static @Nullable ContractId parse(@Nullable ContractIdStandard standard, @Nullable String raw) {
-        return parse(standard, raw, SeparatorPolicy.LENIENT);
+        return parse(standard, raw, SeparatorPolicy.CONSISTENT);
     }
 
     /**
@@ -170,7 +172,8 @@ public final class ContractId {
     }
 
     /**
-     * Parses an identifier for a specific standard, reporting why it is invalid instead of throwing.
+     * Parses an identifier for a specific standard under the {@link SeparatorPolicy#CONSISTENT}
+     * separator policy, the default, reporting why it is invalid instead of throwing.
      *
      * @param standard identifier standard
      * @param raw contract ID string
@@ -178,7 +181,7 @@ public final class ContractId {
      *     throw
      */
     public static ParseResult<ContractId> tryParse(ContractIdStandard standard, @Nullable String raw) {
-        return tryParse(standard, raw, SeparatorPolicy.LENIENT);
+        return tryParse(standard, raw, SeparatorPolicy.CONSISTENT);
     }
 
     /**

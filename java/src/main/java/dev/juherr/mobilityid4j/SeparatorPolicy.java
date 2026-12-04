@@ -22,9 +22,9 @@ package dev.juherr.mobilityid4j;
  * ParseFailureReason#FORMAT}.
  */
 public enum SeparatorPolicy {
-    /** Any combination of separators the standard's format allows (the default). */
+    /** Any combination of separators the standard's format allows. */
     LENIENT,
-    /** No separator at all, or the same separator at every position. */
+    /** No separator at all, or the same separator at every position (the default). */
     CONSISTENT,
     /** No separator at all. */
     COMPACT
