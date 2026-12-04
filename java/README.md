@@ -75,8 +75,8 @@ Useful commands:
   `Optional`; `tryParse` (`MobilityIdParsers.tryParseX`) returns a `ParseResult<T>` with the
   failure reason
 - `ContractId.parseStrict`, `parse` and `tryParse` have overloads taking a `SeparatorPolicy`
-  (`LENIENT`, the default of the two-argument forms, `CONSISTENT`, `COMPACT`); see the root
-  `README.md`, EMAID notes. `MobilityIdParsers` stays lenient.
+  (`CONSISTENT`, the default of the two-argument forms and of `MobilityIdParsers`, `LENIENT`,
+  `COMPACT`); see the root `README.md`, EMAID notes.
 - immutable domain types
 - local `var` is preferred when the inferred type is obvious at a glance; otherwise explicit types are kept for readability
 

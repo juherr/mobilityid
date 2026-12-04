@@ -379,19 +379,18 @@ the input looks like (a leading letter is ISO, a leading `+` or digit is DIN).
 
 #### Separator policy ####
 
-`ContractId[T](s)`, `tryParse[T](s)` and `opt[T](s)` accept any separator placement the format allows. Their overloads
-taking a `SeparatorPolicy` (`Lenient`, `Consistent`, `Compact`) refuse the others with the `Format` reason, before the
-components and the check digit are validated (see the root `README.md`, EMAID notes):
+`ContractId[T](s)`, `tryParse[T](s)`, `opt[T](s)` and the interpolators parse under `SeparatorPolicy.Consistent`: the
+hyphens are all present or all absent, and a mixed form fails with the `Format` reason before the components and the
+check digit are validated. Their overloads taking a `SeparatorPolicy` accept `Lenient` (each hyphen optional on its
+own) or `Compact` (no hyphen); see the root `README.md`, EMAID notes:
 
 ``` scala
-scala> ContractId.tryParse[EMI3]("NL-TNMC00122045K", SeparatorPolicy.Consistent).fold(_.reason.code, _.toString)
+scala> ContractId.tryParse[EMI3]("NL-TNMC00122045K").fold(_.reason.code, _.toString)
 res8: String = format
 
-scala> ContractId.tryParse[EMI3]("NL-TNM-C00122045", SeparatorPolicy.Consistent).fold(_.reason.code, _.toString)
+scala> ContractId.tryParse[EMI3]("NL-TNMC00122045K", SeparatorPolicy.Lenient).fold(_.reason.code, _.toString)
 res9: String = NL-TNM-C00122045-K
 ```
-
-The interpolators stay lenient.
 
 #### Interpolators module ####
 

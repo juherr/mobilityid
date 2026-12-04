@@ -61,7 +61,7 @@ fixtures, written for PHP 8.4+.
   `catch (\InvalidArgumentException)` blocks keep working; forgiving parsers (`opt(...)`,
   `parse(...)`) return `?T`.
 - `ContractIdIso`, `ContractIdEmi3` and `ContractIdDin` take an optional `SeparatorPolicy` on
-  `of()` and `opt()` (`Lenient` by default, `Consistent`, `Compact`); see the root `README.md`,
+  `of()` and `opt()` (`Consistent` by default, `Lenient`, `Compact`); see the root `README.md`,
   EMAID notes.
 - `ValidationException::$reason` is a `ParseFailureReason` backed enum whose values are the
   stable codes shared by every port (`format`, `country-code`, `phone-country-code`,
