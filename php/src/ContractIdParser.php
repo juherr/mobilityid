@@ -28,6 +28,37 @@ final class ContractIdParser
 
     private function __construct() {} // Prevent instantiation
 
+    public static function getIsoInstanceRegex(): string
+    {
+        return '([A-Za-z0-9]{9})';
+    }
+
+    public static function getEmi3InstanceRegex(): string
+    {
+        return '([Cc][A-Za-z0-9]{8})';
+    }
+
+    public static function getDinInstanceRegex(): string
+    {
+        return '([A-Za-z0-9]{6})';
+    }
+
+    /**
+     * Throws when the instance value does not match its standard's pattern, so that a wrong
+     * length or character is reported as `instance` rather than as a check-digit input error.
+     *
+     * @throws ValidationException
+     */
+    public static function assertInstance(string $instanceValue, string $instanceRegex, string $standardName): void
+    {
+        if (preg_match('/^' . $instanceRegex . '$/', $instanceValue) !== 1) {
+            throw new ValidationException(
+                "{$instanceValue} is not a valid instance value for {$standardName} format",
+                ParseFailureReason::Instance
+            );
+        }
+    }
+
     public static function getIsoFullRegex(): string
     {
         return '/^'
@@ -35,7 +66,7 @@ final class ContractIdParser
                . '(?:-?)'
                . ProviderId::getRegex() // ProviderId contains the PartyCode regex
                . '(?:-?)'
-               . '([A-Za-z0-9]{9})' // InstanceRegex for ISO
+               . self::getIsoInstanceRegex()
                . '(?:(?:-?)'
                . self::CHECK_DIGIT_REGEX
                . ')?$/';
@@ -48,7 +79,7 @@ final class ContractIdParser
                . '(?:-?)'
                . ProviderId::getRegex() // ProviderId contains the PartyCode regex
                . '(?:-?)'
-               . '([Cc][A-Za-z0-9]{8})' // InstanceRegex for EMI3
+               . self::getEmi3InstanceRegex()
                . '(?:(?:-?)'
                . self::CHECK_DIGIT_REGEX
                . ')?$/';
@@ -61,7 +92,7 @@ final class ContractIdParser
                . '(?:[*-]?)'
                . ProviderId::getRegex() // ProviderId contains the PartyCode regex
                . '(?:[*-]?)'
-               . '([A-Za-z0-9]{6})' // InstanceRegex for DIN
+               . self::getDinInstanceRegex()
                . '(?:(?:[*-]?)'
                . self::CHECK_DIGIT_REGEX
                . ')?$/';

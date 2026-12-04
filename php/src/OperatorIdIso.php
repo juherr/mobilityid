@@ -46,8 +46,9 @@ final readonly class OperatorIdIso implements \Stringable
             return new self(strtoupper($id)); // Ensure uppercase as per Scala's PartyCodeImpl
         }
 
-        throw new \InvalidArgumentException(
-            "Operator ID (ISO) must have a length of 3 and be ASCII letters or digits. (Was: {$id})"
+        throw new ValidationException(
+            "Operator ID (ISO) must have a length of 3 and be ASCII letters or digits. (Was: {$id})",
+            ParseFailureReason::OperatorId
         );
     }
 }

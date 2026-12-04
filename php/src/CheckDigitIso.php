@@ -65,14 +65,14 @@ final class CheckDigitIso
         $codeLength = \strlen($code);
 
         if ($codeLength !== self::LENGTH) {
-            throw new \InvalidArgumentException(
+            throw new ValidationException(
                 'Code must have a length of ' . self::LENGTH . ". (Was: {$codeLength})"
             );
         }
 
         // Check for ASCII uppercase letters and digits
         if (preg_match('/^[A-Z0-9]+$/', $code) !== 1) {
-            throw new \InvalidArgumentException(
+            throw new ValidationException(
                 "Code must consist of uppercase ASCII letters and digits. (Was: {$code})"
             );
         }
@@ -97,7 +97,7 @@ final class CheckDigitIso
         }
 
         // Fallback if not found (shouldn't happen with valid input and correct logic)
-        throw new \InvalidArgumentException("Undecodable matrix: ({$m15->m11},{$m15->m12},{$m15->m21},{$m15->m22}).");
+        throw new ValidationException("Undecodable matrix: ({$m15->m11},{$m15->m12},{$m15->m21},{$m15->m22}).");
     }
 
     /**
@@ -135,7 +135,7 @@ final class CheckDigitIso
         foreach ($ps as $i => $p) {
             $char = $code[$i];
             if (! isset(self::ENCODING[$char])) {
-                throw new \InvalidArgumentException("Invalid character: {$char}.");
+                throw new ValidationException("Invalid character: {$char}.");
             }
             $qr = $f(self::decode(self::ENCODING[$char]));
             $v = $v->add($qr->multiply($p));

@@ -61,14 +61,15 @@ abstract readonly class AbstractContractId implements \Stringable
     /**
      * Converts to ContractIdDin. Only applicable if the current ContractId is EMI3 or ISO and follows specific formats.
      *
-     * @throws \InvalidArgumentException
+     * @throws ValidationException
      */
     public function convertToDin(): ContractIdDin
     {
         if ($this instanceof ContractIdEmi3) {
             if (! str_starts_with($this->instanceValue, 'C0')) {
-                throw new \InvalidArgumentException(
-                    "{$this->toString()} cannot be converted to DIN SPEC 91286 format"
+                throw new ValidationException(
+                    "{$this->toString()} cannot be converted to DIN SPEC 91286 format",
+                    ParseFailureReason::Unconvertible
                 );
             }
             $dinInstance = substr($this->instanceValue, 2, 6);
@@ -78,8 +79,9 @@ abstract readonly class AbstractContractId implements \Stringable
         }
         if ($this instanceof ContractIdIso) {
             if (! str_starts_with($this->instanceValue, '00')) {
-                throw new \InvalidArgumentException(
-                    "{$this->toString()} cannot be converted to DIN SPEC 91286 format"
+                throw new ValidationException(
+                    "{$this->toString()} cannot be converted to DIN SPEC 91286 format",
+                    ParseFailureReason::Unconvertible
                 );
             }
             $dinInstance = substr($this->instanceValue, 2, 6);
@@ -88,15 +90,16 @@ abstract readonly class AbstractContractId implements \Stringable
             return ContractIdDin::ofParts($this->countryCode, $this->providerId, $dinInstance, $dinCheck);
         }
 
-        throw new \InvalidArgumentException(
-            'Conversion from ' . static::class . ' to ContractIdDin is not supported.'
+        throw new ValidationException(
+            'Conversion from ' . static::class . ' to ContractIdDin is not supported.',
+            ParseFailureReason::Unconvertible
         );
     }
 
     /**
      * Converts to ContractIdEmi3. Only applicable if the current ContractId is DIN.
      *
-     * @throws \InvalidArgumentException
+     * @throws ValidationException
      */
     public function convertToEmi3(): ContractIdEmi3
     {
@@ -104,15 +107,16 @@ abstract readonly class AbstractContractId implements \Stringable
             return ContractIdEmi3::ofParts($this->countryCode, $this->providerId, 'C0' . $this->instanceValue . $this->checkDigit);
         }
 
-        throw new \InvalidArgumentException(
-            'Conversion from ' . static::class . ' to ContractIdEmi3 is not supported.'
+        throw new ValidationException(
+            'Conversion from ' . static::class . ' to ContractIdEmi3 is not supported.',
+            ParseFailureReason::Unconvertible
         );
     }
 
     /**
      * Converts to ContractIdIso. Only applicable if the current ContractId is DIN or EMI3.
      *
-     * @throws \InvalidArgumentException
+     * @throws ValidationException
      */
     public function convertToIso(): ContractIdIso
     {
@@ -123,8 +127,9 @@ abstract readonly class AbstractContractId implements \Stringable
             return ContractIdIso::ofParts($this->countryCode, $this->providerId, $this->instanceValue, $this->checkDigit);
         }
 
-        throw new \InvalidArgumentException(
-            'Conversion from ' . static::class . ' to ContractIdIso is not supported.'
+        throw new ValidationException(
+            'Conversion from ' . static::class . ' to ContractIdIso is not supported.',
+            ParseFailureReason::Unconvertible
         );
     }
 }

@@ -65,8 +65,9 @@ final readonly class PartyId implements \Stringable
         }
 
         // This case should ideally not be reached if ProviderId/OperatorIdIso are valid
-        throw new \InvalidArgumentException(
-            "Invalid party code derived from identifier. (Was: {$identifier->id})"
+        throw new ValidationException(
+            "Invalid party code derived from identifier. (Was: {$identifier->id})",
+            ParseFailureReason::ProviderId
         );
     }
 

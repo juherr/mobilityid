@@ -45,8 +45,9 @@ final readonly class EvseIdDin extends AbstractEvseId implements Din
             return new self($countryCode, $operatorId, $powerOutletId);
         }
 
-        throw new \InvalidArgumentException(
-            "'{$evseIdString}' is not a valid DIN EVSE ID"
+        throw new ValidationException(
+            "'{$evseIdString}' is not a valid DIN EVSE ID",
+            self::diagnose($evseIdString)
         );
     }
 
@@ -60,15 +61,17 @@ final readonly class EvseIdDin extends AbstractEvseId implements Din
         // The PhoneCountryCode needs to be built from the countryCode string to ensure proper validation.
 
         if (! $countryCode instanceof PhoneCountryCode) {
-            throw new \InvalidArgumentException(
-                'Country code must be of type PhoneCountryCode for DIN EVSE ID'
+            throw new ValidationException(
+                'Country code must be of type PhoneCountryCode for DIN EVSE ID',
+                ParseFailureReason::PhoneCountryCode
             );
         }
 
         $regex = '/^' . EvseIdParser::getDinPowerOutletIdRegex() . '$/'; // Need to validate the powerOutletId separately
         if (preg_match($regex, $powerOutletId) !== 1) {
-            throw new \InvalidArgumentException(
-                "'{$powerOutletId}' is not a valid DIN Power Outlet ID"
+            throw new ValidationException(
+                "'{$powerOutletId}' is not a valid DIN Power Outlet ID",
+                ParseFailureReason::PowerOutletId
             );
         }
 
@@ -82,5 +85,31 @@ final readonly class EvseIdDin extends AbstractEvseId implements Din
         } catch (\InvalidArgumentException) {
             return null;
         }
+    }
+
+    /**
+     * Names the failing segment of a DIN EVSE id, whose separators are mandatory. A digit run too
+     * long for its segment may be a missing separator (`+49810*000*1`), so it is `Format`.
+     */
+    private static function diagnose(string $evseIdString): ParseFailureReason
+    {
+        $segments = explode(self::SEPARATOR, $evseIdString);
+        if (\count($segments) < 3) {
+            return ParseFailureReason::Format;
+        }
+        [$country, $operator] = $segments;
+        if (preg_match('/^\+?[0-9]{4,}$/', $country) === 1 || preg_match('/^[0-9]{7,}$/', $operator) === 1) {
+            return ParseFailureReason::Format;
+        }
+        if (! PhoneCountryCode::isValid($country)) {
+            return ParseFailureReason::PhoneCountryCode;
+        }
+        if (! OperatorIdDin::isValid($operator)) {
+            return ParseFailureReason::OperatorId;
+        }
+
+        // The pattern matches whenever every segment is valid, so the power outlet id is the
+        // only part left to blame.
+        return ParseFailureReason::PowerOutletId;
     }
 }

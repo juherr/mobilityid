@@ -33,23 +33,30 @@ final class EvseId
      *
      * @return AbstractEvseId the parsed EVSE ID
      *
-     * @throws \InvalidArgumentException if the string is not a valid ISO or DIN EVSE ID
+     * @throws ValidationException if the string is not a valid ISO or DIN EVSE ID; its reason is the
+     *                             ISO one when the string starts with a letter, the DIN one when it
+     *                             starts with `+` or a digit, `Format` otherwise
      */
     public static function of(string $evseIdString): AbstractEvseId
     {
         // Try ISO first
         try {
             return EvseIdIso::of($evseIdString);
-        } catch (\InvalidArgumentException $eIso) {
+        } catch (ValidationException $eIso) {
             // If ISO fails, try DIN
             try {
                 return EvseIdDin::of($evseIdString);
-            } catch (\InvalidArgumentException $eDin) {
-                // If both fail, determine which error has higher priority (as in Scala)
-                // This would require Error objects with priority, but for now we just throw the last one or a combined message.
-                // For simplicity, we'll re-throw the original errors as a combined exception message.
-                throw new \InvalidArgumentException("'{$evseIdString}' is not a valid ISO EVSE ID ({$eIso->getMessage()}) "
-                . "and not a valid DIN EVSE ID ({$eDin->getMessage()})", $eIso->getCode(), $eIso);
+            } catch (ValidationException $eDin) {
+                // Neither format is implied, so the message carries both; the reason is the one of
+                // the format the input looks like.
+                $reason = match (true) {
+                    preg_match('/^[A-Za-z]/', $evseIdString) === 1 => $eIso->reason,
+                    preg_match('/^[+0-9]/', $evseIdString) === 1 => $eDin->reason,
+                    default => ParseFailureReason::Format,
+                };
+
+                throw new ValidationException("'{$evseIdString}' is not a valid ISO EVSE ID ({$eIso->getMessage()}) "
+                . "and not a valid DIN EVSE ID ({$eDin->getMessage()})", $reason, $eIso);
             }
         }
     }
@@ -80,7 +87,9 @@ final class EvseId
      *
      * @return AbstractEvseId the created EVSE ID
      *
-     * @throws \InvalidArgumentException if the combination of parts is not valid for any known EVSE ID format
+     * @throws ValidationException if the combination of parts is not valid for any known EVSE ID format;
+     *                             its reason is the one of the format that failed on the later part
+     *                             (country, then operator, then power outlet), ISO on a tie
      */
     public static function ofParts(
         string $countryCodeString,
@@ -93,17 +102,23 @@ final class EvseId
             $operatorId = OperatorIdIso::of($operatorIdString);
 
             return EvseIdIso::ofParts($countryCode, $operatorId, $powerOutletIdString);
-        } catch (\InvalidArgumentException $eIso) {
+        } catch (ValidationException $eIso) {
             // If ISO fails, try DIN
             try {
                 $countryCode = PhoneCountryCode::of($countryCodeString);
                 $operatorId = OperatorIdDin::of($operatorIdString);
 
                 return EvseIdDin::ofParts($countryCode, $operatorId, $powerOutletIdString);
-            } catch (\InvalidArgumentException $eDin) {
-                // Both failed
-                throw new \InvalidArgumentException("Cannot create EVSE ID from parts. Invalid for ISO ({$eIso->getMessage()}) "
-                . "and invalid for DIN ({$eDin->getMessage()})", $eIso->getCode(), $eIso);
+            } catch (ValidationException $eDin) {
+                // Both failed: the format that got further (country, then operator, then power
+                // outlet) names the reason, ISO on a tie, as in Scala. A country is never valid for
+                // both formats (letters for ISO, digits for DIN), so one of them always failed on
+                // the country: DIN wins only when ISO stopped there and DIN went past it.
+                $dinGotFurther = $eIso->reason === ParseFailureReason::CountryCode
+                    && $eDin->reason !== ParseFailureReason::PhoneCountryCode;
+
+                throw new ValidationException("Cannot create EVSE ID from parts. Invalid for ISO ({$eIso->getMessage()}) "
+                . "and invalid for DIN ({$eDin->getMessage()})", $dinGotFurther ? $eDin->reason : $eIso->reason, $eIso);
             }
         }
     }

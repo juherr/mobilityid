@@ -46,8 +46,9 @@ final readonly class OperatorIdDin implements \Stringable
             return new self($id); // DIN IDs are numeric, no case conversion needed
         }
 
-        throw new \InvalidArgumentException(
-            "Operator ID (DIN) must be a numeric string between 3 and 6 digits. (Was: {$id})"
+        throw new ValidationException(
+            "Operator ID (DIN) must be a numeric string between 3 and 6 digits. (Was: {$id})",
+            ParseFailureReason::OperatorId
         );
     }
 
