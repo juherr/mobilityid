@@ -32,7 +32,7 @@ type OperatorIDISO struct {
 func NewOperatorIDISO(id string) (*OperatorIDISO, error) {
 	normalized := asciiUpper(id)
 	if !isValidOperatorIDISO(normalized) {
-		return nil, fmt.Errorf("%w: '%s' is not a valid ISO 15118 operator id", ErrInvalidOperatorID, id)
+		return nil, withReason(ReasonOperatorID, fmt.Errorf("%w: '%s' is not a valid ISO 15118 operator id", ErrInvalidOperatorID, id))
 	}
 	return &OperatorIDISO{value: normalized}, nil
 }

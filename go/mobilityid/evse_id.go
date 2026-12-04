@@ -37,7 +37,29 @@ func NewEvseID(id string) (*EvseID, error) {
 	if dinErr == nil {
 		return &EvseID{din: din}, nil
 	}
-	return nil, fmt.Errorf("%w: '%s': ISO: %w; DIN: %w", ErrInvalidEvseID, id, isoErr, dinErr)
+	return nil, withReason(
+		evseIDReason(id, isoErr, dinErr),
+		fmt.Errorf("%w: '%s': ISO: %w; DIN: %w", ErrInvalidEvseID, id, isoErr, dinErr),
+	)
+}
+
+// evseIDReason picks the reason of the format the input looks like: a leading letter is ISO,
+// a leading "+" or digit is DIN, anything else is ReasonFormat.
+func evseIDReason(id string, isoErr error, dinErr error) Reason {
+	switch {
+	case id == "":
+		return ReasonFormat
+	case isASCIILetter(id[0]):
+		return reasonOf(isoErr)
+	case id[0] == '+' || (id[0] >= '0' && id[0] <= '9'):
+		return reasonOf(dinErr)
+	default:
+		return ReasonFormat
+	}
+}
+
+func isASCIILetter(c byte) bool {
+	return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')
 }
 
 // NewEvseIDFromParts builds an EVSE ID from components, preferring ISO when both are valid.
@@ -52,8 +74,8 @@ func NewEvseIDFromParts(countryCode string, operatorID string, powerOutletID str
 		return &EvseID{din: din}, nil
 	}
 
-	isoPriority := evseIDPartsErrorPriority(countryCode, operatorID, powerOutletID, true)
-	dinPriority := evseIDPartsErrorPriority(countryCode, operatorID, powerOutletID, false)
+	isoPriority, _ := evseIDPartsFailure(countryCode, operatorID, powerOutletID, true)
+	dinPriority, _ := evseIDPartsFailure(countryCode, operatorID, powerOutletID, false)
 	if isoPriority >= dinPriority {
 		return nil, isoErr
 	}
@@ -118,18 +140,20 @@ func (eid *EvseID) IsDIN() bool {
 	return eid != nil && eid.din != nil
 }
 
-func evseIDPartsErrorPriority(countryCode string, operatorID string, powerOutletID string, iso bool) int {
+// evseIDPartsFailure ranks the first failing component of an EVSE id given by parts (1 country,
+// 2 operator, 3 power outlet; 0 when all pass) and names it.
+func evseIDPartsFailure(countryCode string, operatorID string, powerOutletID string, iso bool) (int, Reason) {
 	if iso {
 		if _, err := NewCountryCode(countryCode); err != nil {
-			return 1
+			return 1, ReasonCountryCode
 		}
 		if _, err := NewOperatorIDISO(operatorID); err != nil {
-			return 2
+			return 2, ReasonOperatorID
 		}
 		if !evseIDISOFromPartsPowerOutletRegex.MatchString(powerOutletID) {
-			return 3
+			return 3, ReasonPowerOutletID
 		}
-		return 0
+		return 0, ""
 	}
 
 	ccRaw := countryCode
@@ -137,13 +161,13 @@ func evseIDPartsErrorPriority(countryCode string, operatorID string, powerOutlet
 		ccRaw = "+" + ccRaw
 	}
 	if _, err := NewPhoneCountryCode(ccRaw); err != nil {
-		return 1
+		return 1, ReasonPhoneCountryCode
 	}
 	if _, err := NewOperatorIDDIN(operatorID); err != nil {
-		return 2
+		return 2, ReasonOperatorID
 	}
 	if !evseIDDINFromPartsPowerOutletRegex.MatchString(powerOutletID) {
-		return 3
+		return 3, ReasonPowerOutletID
 	}
-	return 0
+	return 0, ""
 }

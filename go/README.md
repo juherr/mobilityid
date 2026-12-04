@@ -58,6 +58,30 @@ entry points.
   the offending input. A composite identifier wraps both its own sentinel and the failing
   component's, so an unknown country inside a contract id satisfies `errors.Is` for
   `ErrInvalidContractID` and `ErrInvalidCountryCode`.
+- **Failure reasons.** The outermost error is always a `*ParseError` whose `Reason` is a stable
+  code for counting failures or reporting a broken record (the message is for humans and may be
+  reworded). The ten codes and their attribution rules are those of the TypeScript
+  `ParseFailureReason`, whose table in [`ts/README.md`](../ts/README.md#api-design) is the
+  source of truth: `ReasonFormat` (`format`), `ReasonCountryCode`, `ReasonPhoneCountryCode`,
+  `ReasonProviderID`, `ReasonOperatorID`, `ReasonIDType`, `ReasonPowerOutletID`,
+  `ReasonInstance`, `ReasonCheckDigit`, `ReasonUnconvertible`. `ParseError` unwraps to the
+  error described above, so `errors.Is` keeps working.
+
+  ```go
+  _, err := mobilityid.ParseEvseID("FR*DEMO*E1")
+  var pe *mobilityid.ParseError
+  if errors.As(err, &pe) {
+      fmt.Println(pe.Reason) // operator-id
+  }
+  ```
+
+  A full EVSE id is split only in its starred form; `NewEvseID` reports the reason of the
+  format the input looks like (a leading letter is ISO, a leading `+` or digit is DIN), and
+  `NewEvseIDFromParts` the reason of the format that got furthest. Go-specific: `ToEMI3` from
+  ISO converts an EMI3-shaped instance and reports any other instance as
+  `ReasonUnconvertible`. Go has no contract id `FromParts`, so a contract id never reports
+  `ReasonProviderID` or `ReasonInstance` (its pattern already constrains both parts);
+  `NewProviderID` still reports `ReasonProviderID`.
 - **Text and JSON.** Every identifier implements `encoding.TextMarshaler` with its canonical
   form, so `encoding/json` writes it as a string; zero values refuse to marshal. Every type
   whose format is unambiguous also implements `encoding.TextUnmarshaler` through its

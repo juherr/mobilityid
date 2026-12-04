@@ -67,6 +67,10 @@ which requires a dated section for the version below and a matching file in
 - **Go:** testable `Example*` functions for the main entry points (shown on pkg.go.dev), `Fuzz*`
   targets for the parsers, the `FromParts` builders and the check digits, and the 400
   cross-language check-digit fixtures in `mobilityid/testdata/`.
+- **Go:** every constructor, parser, `FromParts` builder, conversion, check-digit calculation
+  and `UnmarshalText` returns a `*ParseError` carrying a stable `Reason` (the ten codes of the
+  TypeScript `ParseFailureReason`, `ReasonFormat` to `ReasonUnconvertible`), read with
+  `errors.As`. Messages and `errors.Is` matches are unchanged (#94).
 
 ### Fixed
 

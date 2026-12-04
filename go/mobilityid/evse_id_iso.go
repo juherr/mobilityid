@@ -27,6 +27,10 @@ import (
 var (
 	evseIDISORegex                     = regexp.MustCompile(`^([A-Z]{2})\*?([A-Z0-9]{3})\*?E([A-Z0-9*]{1,31})$`)
 	evseIDISOFromPartsPowerOutletRegex = regexp.MustCompile(`^[A-Z0-9*]{1,31}$`)
+	// A country segment that runs into the operator id, or an operator id that runs into the
+	// id type, means the separators are missing: the segments cannot be told apart.
+	evseIDISOCountryAndOperatorRegex = regexp.MustCompile(`^[A-Z]{2}[A-Z0-9]{3}`)
+	evseIDISOOperatorAndIDTypeRegex  = regexp.MustCompile(`^[A-Z0-9]{3}E`)
 )
 
 // EvseIDISO represents an EVSE identifier in ISO format.
@@ -41,16 +45,17 @@ type EvseIDISO struct {
 func NewEvseIDISO(id string) (*EvseIDISO, error) {
 	eid, err := parseEvseIDISO(id)
 	if err != nil {
-		return nil, fmt.Errorf("%w: '%s': %w", ErrInvalidEvseID, id, err)
+		return nil, rewrap(err, fmt.Errorf("%w: '%s': %w", ErrInvalidEvseID, id, err))
 	}
 	return eid, nil
 }
 
 // parseEvseIDISO does the work of NewEvseIDISO and returns the bare error of the failing part.
 func parseEvseIDISO(id string) (*EvseIDISO, error) {
-	matches := evseIDISORegex.FindStringSubmatch(asciiUpper(id))
+	upperID := asciiUpper(id)
+	matches := evseIDISORegex.FindStringSubmatch(upperID)
 	if len(matches) != 4 {
-		return nil, errors.New("does not match the ISO 15118 format")
+		return nil, withReason(diagnoseEvseIDISO(upperID), errors.New("does not match the ISO 15118 format"))
 	}
 
 	cc, err := NewCountryCode(matches[1])
@@ -69,16 +74,46 @@ func parseEvseIDISO(id string) (*EvseIDISO, error) {
 	}, nil
 }
 
+// diagnoseEvseIDISO names the failing segment of an upper-cased ISO EVSE id the full pattern
+// rejected. Only the starred form country*operator*Eoutlet splits reliably; compact or mixed
+// forms are ReasonFormat.
+func diagnoseEvseIDISO(upperID string) Reason {
+	parts := strings.Split(upperID, "*")
+	if len(parts) < 3 {
+		return ReasonFormat
+	}
+	country, operator, typedOutlet := parts[0], parts[1], strings.Join(parts[2:], "*")
+	if evseIDISOCountryAndOperatorRegex.MatchString(country) {
+		return ReasonFormat
+	}
+	if len(operator) > 3 && evseIDISOOperatorAndIDTypeRegex.MatchString(operator) {
+		return ReasonFormat
+	}
+	if !isValidCountryCode(country) {
+		return ReasonCountryCode
+	}
+	if !isValidOperatorIDISO(operator) {
+		return ReasonOperatorID
+	}
+	if !strings.HasPrefix(typedOutlet, "E") {
+		return ReasonIDType
+	}
+	if !evseIDISOFromPartsPowerOutletRegex.MatchString(typedOutlet[1:]) {
+		return ReasonPowerOutletID
+	}
+	return ReasonFormat
+}
+
 // NewEvseIDISOFromParts builds an ISO EVSE ID from its components.
 func NewEvseIDISOFromParts(countryCode string, operatorID string, powerOutletID string) (*EvseIDISO, error) {
 	cc, err := NewCountryCode(countryCode)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrInvalidEvseID, err)
+		return nil, rewrap(err, fmt.Errorf("%w: %w", ErrInvalidEvseID, err))
 	}
 
 	op, err := NewOperatorIDISO(operatorID)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrInvalidEvseID, err)
+		return nil, rewrap(err, fmt.Errorf("%w: %w", ErrInvalidEvseID, err))
 	}
 
 	// The "E" id type is added by String(); a power outlet id starting with "E" keeps it, as
@@ -86,7 +121,7 @@ func NewEvseIDISOFromParts(countryCode string, operatorID string, powerOutletID 
 	normalizedPowerOutletID := asciiUpper(powerOutletID)
 
 	if !evseIDISOFromPartsPowerOutletRegex.MatchString(normalizedPowerOutletID) {
-		return nil, fmt.Errorf("%w: invalid power outlet id '%s' for ISO format", ErrInvalidEvseID, powerOutletID)
+		return nil, withReason(ReasonPowerOutletID, fmt.Errorf("%w: invalid power outlet id '%s' for ISO format", ErrInvalidEvseID, powerOutletID))
 	}
 
 	return &EvseIDISO{
