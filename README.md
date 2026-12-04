@@ -90,6 +90,68 @@ follow the most tolerant of them:
 
 The libraries do not ship protocol-specific validators.
 
+## EMAID (contract id) format notes
+
+An EMAID (ISO and EMI3 contract id) is a country code (2 letters), a provider id (3 alphanumeric
+characters), an instance (9 alphanumeric characters, starting with `C` for EMI3) and an optional
+check digit, with an optional `-` between the parts. The normative text, ISO/IEC 15118-2 Annex H,
+is not freely available; the rules below are quoted from the protocols that reproduce it.
+[OCHP](https://github.com/e-clearing-net/OCHP/blob/master/OCHP.md#contractid-or-evco-id) states
+that its ContractId "must follow the specification for EMAID in ISO/IEC 15118-2 - Annex H".
+
+- **Check digit.** OCHP: "The check digit is optional but highly recommended." Every port accepts
+  an id without it and computes it; when one is supplied it must match the computed digit, or the
+  id is rejected (`NL-TNM-C00122045-X` fails, the expected digit is `K`).
+  [OICP 2.3](https://github.com/hubject/oicp/blob/master/OICP-2.3/OICP%202.3%20EMP/03_EMP_Data_Types.asciidoc)
+  `EvcoIDType` is stricter: its ISO pattern ends with a mandatory check digit and requires the `C`
+  prefix, so render the full form before sending an id to Hubject.
+- **Length.** OCHP: "Each Contract-ID has a fixed length of at least fourteen and at most fifteen
+  characters excluding the optional hyphens or seventeen respectively eighteen characters
+  including the optional separators." The parsers accept the 14-character compact form (no check
+  digit) and the 15-character one (with it).
+- **Case.** OCHP: "The Contract-ID must be interpreted case insensitive." OICP's `EvcoID` field
+  notes that "Hubject will automatically convert all characters from lower case to upper case".
+  Every port parses case-insensitively and renders in uppercase: `nltnmc00122045k` is
+  `NL-TNM-C00122045-K`.
+- **Separators.** OCHP: "If the hyphenated representation is chosen, the separators must be set at
+  all three places." OICP's `EvcoIDType` pattern makes each hyphen optional on its own
+  (`[A-Za-z]{2}\-?[A-Za-z0-9]{3}\-?C[A-Za-z0-9]{8}\-?…`) and says "The optional separating
+  character must be “-“." The parsers of every port are lenient: each of the three hyphens is
+  optional independently of the others, so ids with mixed separator placement are accepted.
+  Any other separator (`*`, a space, a doubled hyphen) is rejected.
+
+| Input | Parsed (ISO and EMI3) | Note |
+|---|---|---|
+| `NL-TNM-C00122045-K` | `NL-TNM-C00122045-K` | canonical hyphenated form (18 characters) |
+| `NLTNMC00122045K` | `NL-TNM-C00122045-K` | canonical compact form (15 characters) |
+| `NLTNMC00122045` | `NL-TNM-C00122045-K` | compact without check digit (14 characters), digit computed |
+| `nl-tnm-c00122045-k` | `NL-TNM-C00122045-K` | tolerated: lowercase |
+| `NL-TNMC00122045K` | `NL-TNM-C00122045-K` | tolerated: mixed separators |
+| `NLTNM-C00122045-K` | `NL-TNM-C00122045-K` | tolerated: mixed separators |
+| `NL-TNM-C00122045` | `NL-TNM-C00122045-K` | tolerated: hyphenated without check digit |
+| `NL-TNM-C00122045-X` | rejected | wrong check digit |
+| `NL*TNM*C00122045*K` | rejected | `*` is a DIN separator only |
+
+To send an id in a protocol that wants a given form, render it rather than forwarding the input:
+
+| Form | Scala, Java, TypeScript | Go | PHP |
+|---|---|---|---|
+| hyphenated, with check digit | `toString` | `String()` | `toString()`, `__toString()` |
+| compact, with check digit (15) | `toCompactString` | `ToCompactString()` | `toCompactString()` |
+| compact, without check digit (14) | `toCompactStringWithoutCheckDigit` | `ToCompactStringWithoutCheckDigit()` | `toCompactStringWithoutCheckDigit()` |
+
+A stricter, opt-in separator policy (consistent or compact only) is tracked in
+[#127](https://github.com/juherr/mobilityid/issues/127); the default parsing stays lenient.
+
+References:
+
+- [OCHP — ContractId (or EVCO-ID)](https://github.com/e-clearing-net/OCHP/blob/master/OCHP.md#contractid-or-evco-id)
+- [OICP 2.3 — `EvcoIDType`](https://github.com/hubject/oicp/blob/master/OICP-2.3/OICP%202.3%20EMP/03_EMP_Data_Types.asciidoc)
+- [Hubject — E-Mobility Authentication Identifier (EMAID)](https://support.hubject.com/hc/en-us/articles/8946415679645-2-4-E-Mobility-Authentication-Identifier-EMAID)
+- [OCHP historical EV-ID validator](https://www.ochp.eu/id-validator/) (GPL-licensed; linked for
+  reference only, no code or algorithm is taken from it)
+- ISO/IEC 15118-2:2014, Annex H "Specification of Identifiers" (normative, not freely available)
+
 ## Dependency updates
 
 - Renovate manages GitHub Actions, Gradle, npm, sbt/Scala, and `mise.toml` tool versions (`.github/renovate.json`).
