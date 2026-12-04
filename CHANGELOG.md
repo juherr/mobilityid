@@ -23,6 +23,15 @@ which requires a dated section for the version below and a matching file in
   wiring proof, consumer smoke from an isolated repository), then `Release Scala` stages both
   Scala versions with `publishSigned` and releases the bundle with `sonaRelease`, idempotently.
 
+- **All ports:** an opt-in separator policy for contract id parsing (ISO, EMI3 and DIN):
+  `LENIENT` (the default, unchanged behaviour), `CONSISTENT` (no separator, or the same one at
+  every position, as OCHP and Hubject require) and `COMPACT` (no separator). A rejected input
+  fails with the `format` reason. Scala `ContractId[T](s, SeparatorPolicy.Consistent)` and the
+  matching `tryParse`/`opt` overloads, Java `parseStrict`/`parse`/`tryParse(standard, raw,
+  SeparatorPolicy)`, Go `NewContractIDWithSeparatorPolicy`, PHP `of()`/`opt()` with a
+  `SeparatorPolicy` argument, TypeScript `SeparatorPolicies` as an optional third argument
+  (#127).
+
 - **TypeScript:** `tryParse` on every identifier and in `MobilityIdParsers`, returning a
   `ParseResult<T>` (`{ ok: true, value }` or `{ ok: false, error }`) so callers get the failure
   reason without exceptions.

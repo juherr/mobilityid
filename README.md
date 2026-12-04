@@ -122,12 +122,19 @@ that its ContractId "must follow the specification for EMAID in ISO/IEC 15118-2 
   [Plug and Charge EMAID article](https://support.hubject.com/hc/en-us/articles/8946415679645-2-4-E-Mobility-Authentication-Identifier-EMAID)
   is stricter than OICP: its pattern `/[a-z]{2}(-?)[\da-z]{3}\1[\da-z]{9}(\1[\da-z])?/i` reuses
   the first separator for the others, so the hyphens are all present or all absent, and "the
-  Hubject ecosystem will always remove Hyphens from the EMAID". The parsers of every port are
-  lenient: each of the three hyphens is optional independently of the others, so ids with mixed
-  separator placement are accepted. Any other separator (`*`, a space, a doubled hyphen) is
-  rejected. A mixed form such as `NL-TNMC00122045K` matches neither the OCHP rule nor Hubject's
-  pattern: render the id in one consistent form (`toString` or `toCompactString`) before sending
-  it.
+  Hubject ecosystem will always remove Hyphens from the EMAID". By default the parsers of every
+  port are lenient: each of the three hyphens is optional independently of the others, so ids
+  with mixed separator placement are accepted. Any other separator (`*`, a space, a doubled
+  hyphen) is rejected. A mixed form such as `NL-TNMC00122045K` matches neither the OCHP rule nor
+  Hubject's pattern: render the id in one consistent form (`toString` or `toCompactString`)
+  before sending it, or parse it under the `CONSISTENT` policy below.
+- **Hyphenated form without check digit.** OCHP's prose counts "seventeen respectively eighteen
+  characters including the optional separators", which read literally would put a trailing
+  hyphen after the instance. Its own ABNF (`<Instance> <S> <Check Digit>` with an optional check
+  digit), its list of valid examples (`DE-8AC-C12E456L89`, 16 characters) and Hubject's pattern
+  all place the third hyphen with the check digit: without a check digit the hyphenated form has
+  two hyphens (`NL-TNM-C00122045`). The parsers follow the examples, and reject a trailing hyphen
+  under every policy.
 
 | Input | Parsed (ISO and EMI3) | Note |
 |---|---|---|
@@ -137,7 +144,7 @@ that its ContractId "must follow the specification for EMAID in ISO/IEC 15118-2 
 | `nl-tnm-c00122045-k` | `NL-TNM-C00122045-K` | tolerated: lowercase |
 | `NL-TNMC00122045K` | `NL-TNM-C00122045-K` | tolerated: mixed separators |
 | `NLTNM-C00122045-K` | `NL-TNM-C00122045-K` | tolerated: mixed separators |
-| `NL-TNM-C00122045` | `NL-TNM-C00122045-K` | tolerated: hyphenated without check digit |
+| `NL-TNM-C00122045` | `NL-TNM-C00122045-K` | canonical hyphenated form without check digit (16 characters), digit computed |
 | `NL-TNM-C00122045-X` | rejected | wrong check digit |
 | `NL*TNM*C00122045*K` | rejected | `*` is a DIN separator only |
 
@@ -149,8 +156,28 @@ To send an id in a protocol that wants a given form, render it rather than forwa
 | compact, with check digit (15) | `toCompactString` | `ToCompactString()` | `toCompactString()` |
 | compact, without check digit (14) | `toCompactStringWithoutCheckDigit` | `ToCompactStringWithoutCheckDigit()` | `toCompactStringWithoutCheckDigit()` |
 
-A stricter, opt-in separator policy (consistent or compact only) is tracked in
-[#127](https://github.com/juherr/mobilityid/issues/127); the default parsing stays lenient.
+To refuse inconsistent input instead of normalizing it, parse under a separator policy. The
+default stays lenient; a rejected input fails with the `format` reason, before the components
+and the check digit are validated:
+
+| Policy | Accepts | Rejects |
+|---|---|---|
+| `LENIENT` (default) | every form above except the rejected rows | — |
+| `CONSISTENT` | no separator, or the same one at every position (`NL-TNM-C00122045-K`, `NLTNMC00122045K`, `NL-TNM-C00122045`) | `NL-TNMC00122045K`, `NLTNM-C00122045-K`, `NL-TNM-C00122045K` |
+| `COMPACT` | no separator (`NLTNMC00122045K`, `NLTNMC00122045`) | any hyphen |
+
+The policy applies to DIN contract ids too, whose separator is `*` or `-`: `CONSISTENT` wants
+one of them at every position (`NL*TNM*122045*0`, `NL-TNM-122045-0`) or none, and refuses
+`NL*TNM-122045*0`. EVSE ids have no policy: no protocol requires their `*` separators to be
+consistent, and the power outlet id may itself contain `*`.
+
+| Port | Parse under a policy |
+|---|---|
+| Scala | `ContractId[EMI3]("NL-TNM-C00122045-K", SeparatorPolicy.Consistent)`, and the same overloads of `tryParse` and `opt` |
+| Java | `ContractId.parseStrict(ContractIdStandard.EMI3, raw, SeparatorPolicy.CONSISTENT)`, and the same overloads of `parse` and `tryParse` |
+| Go | `mobilityid.NewContractIDWithSeparatorPolicy(raw, mobilityid.ContractIDStandardEMI3, mobilityid.SeparatorPolicyConsistent)` |
+| PHP | `ContractIdEmi3::of($raw, SeparatorPolicy::Consistent)`, and the same argument on `opt()` |
+| TypeScript | `ContractId.parseStrict(ContractIdStandards.EMI3, raw, SeparatorPolicies.CONSISTENT)`, and the same argument on `parse` and `tryParse` |
 
 References:
 

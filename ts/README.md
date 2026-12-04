@@ -47,6 +47,10 @@ same test fixtures, written for TypeScript.
 ## API design
 
 - Tolerant parsing methods return `T | null`.
+- `ContractId.parseStrict`, `parse` and `tryParse` take an optional third `SeparatorPolicy`
+  argument (`SeparatorPolicies.LENIENT` by default, `CONSISTENT`, `COMPACT`); see the root
+  `README.md`, EMAID notes. An unknown policy string throws a plain `TypeError`, not a
+  `ValidationError`. `MobilityIdParsers` stays lenient.
 - Strict factories/parsers throw `ValidationError` when inputs are invalid. It extends
   `TypeError`, so `catch (e) { if (e instanceof TypeError) … }` keeps working; `instanceof
   ValidationError` is the precise check.
