@@ -108,6 +108,34 @@ class ContractIdTest {
     }
 
     @Test
+    void convertsEmi3ShapedIsoToEmi3KeepingItsCheckDigit() {
+        ContractId emi3 = ContractId.parseStrict(ContractIdStandard.ISO, "NL-TNM-C00122045-K")
+                .convertTo(ContractIdStandard.EMI3);
+
+        assertThat(emi3).isEqualTo(ContractId.parseStrict(ContractIdStandard.EMI3, "NL-TNM-C00122045-K"));
+        assertThat(emi3.standard()).isEqualTo(ContractIdStandard.EMI3);
+        assertThat(emi3.checkDigit()).isEqualTo('K');
+    }
+
+    @Test
+    void roundTripsEmi3ThroughIso() {
+        ContractId emi3 = ContractId.parseStrict(ContractIdStandard.EMI3, "NL-TNM-C00122045-K");
+
+        assertThat(emi3.convertTo(ContractIdStandard.ISO).convertTo(ContractIdStandard.EMI3))
+                .isEqualTo(emi3);
+    }
+
+    @Test
+    void rejectsNonEmi3IsoToEmi3() {
+        assertThatThrownBy(() -> ContractId.parseStrict(ContractIdStandard.ISO, "NL-TNM-000122045-U")
+                        .convertTo(ContractIdStandard.EMI3))
+                .isInstanceOfSatisfying(
+                        ContractIdConversionException.class,
+                        e -> assertThat(e.reason()).isEqualTo(ParseFailureReason.UNCONVERTIBLE))
+                .hasMessage("NL-TNM-000122045-U cannot be converted to EMI3 format");
+    }
+
+    @Test
     void rejectsNonConvertibleIsoToDin() {
         assertThatThrownBy(() -> ContractId.of(ContractIdStandard.ISO, "NL", "TNM", "012345678")
                         .convertTo(ContractIdStandard.DIN))

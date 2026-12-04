@@ -233,7 +233,19 @@ public final class ContractId {
                 yield of(ContractIdStandard.DIN, countryCode.toString(), providerId.toString(), dinInstance, dinCheck);
             }
             case ISO -> this;
-            case EMI3 -> throw new ContractIdConversionException("Direct conversion from ISO to EMI3 is not supported");
+            case EMI3 -> {
+                // ISO and EMI3 share the ISO check digit over the same payload, so it is kept as is.
+                if (!EMI3_INSTANCE.matcher(instanceValue).matches()) {
+                    throw new ContractIdConversionException(
+                            this + " cannot be converted to " + ContractIdStandard.EMI3.displayName() + " format");
+                }
+                yield of(
+                        ContractIdStandard.EMI3,
+                        countryCode.toString(),
+                        providerId.toString(),
+                        instanceValue,
+                        checkDigit);
+            }
         };
     }
 
