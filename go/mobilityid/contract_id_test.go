@@ -195,4 +195,12 @@ func TestContractIDConversions(t *testing.T) {
 	if got := isoFromEmi3.String(); got != "NL-TNM-C00122045-K" {
 		t.Fatalf("EMI3 -> ISO = %v", got)
 	}
+
+	emi3RoundTrip, err := isoFromEmi3.ToEMI3()
+	if err != nil {
+		t.Fatalf("EMI3 -> ISO -> EMI3 unexpected error: %v", err)
+	}
+	if emi3RoundTrip.Standard() != ContractIDStandardEMI3 || emi3RoundTrip.String() != emi3.String() {
+		t.Fatalf("EMI3 -> ISO -> EMI3 = %v (%v), want %v", emi3RoundTrip, emi3RoundTrip.Standard(), emi3)
+	}
 }
