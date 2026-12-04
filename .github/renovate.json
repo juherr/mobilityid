@@ -19,14 +19,32 @@
       "automergeType": "branch"
     },
     {
+      "description": "Scala 2.13 and the Scala 3 LTS only (see scala/AGENTS.md). Match on depName: the packageName is org.scala-lang:scala3-library_3, which matchPackageNames never equals.",
       "matchManagers": ["sbt"],
-      "matchPackageNames": ["scala"],
+      "matchDepNames": ["scala"],
       "allowedVersions": "/^(2\\.13\\.|3\\.9\\.)/"
     },
     {
+      "description": "specs2 5.x is published for Scala 3 only; the shared specs also run on 2.13.",
       "matchManagers": ["sbt"],
-      "matchPackageNames": ["!scala"],
+      "matchDepNames": ["org.specs2:specs2-core"],
+      "allowedVersions": "<5"
+    },
+    {
+      "matchManagers": ["sbt"],
+      "matchDepNames": ["!scala"],
       "groupName": "scala-sbt"
+    },
+    {
+      "description": "The local PHP pin is the minimum supported version (composer.json config.platform.php); ci-php tests the newer ones.",
+      "matchManagers": ["mise"],
+      "matchDepNames": ["php"],
+      "allowedVersions": "/^8\\.4\\./"
+    },
+    {
+      "matchManagers": ["mise"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "mise-tools"
     },
     {
       "matchManagers": [
@@ -89,19 +107,6 @@
     }
   ],
   "customManagers": [
-    {
-      "customType": "regex",
-      "managerFilePatterns": [
-        "/(^|/)mise\\.toml$/"
-      ],
-      "matchStrings": [
-        "(?<depName>[A-Za-z0-9_.-]+)\\s*=\\s*\"(?<currentValue>[^\"]+)\""
-      ],
-      "datasourceTemplate": "asdf",
-      "versioningTemplate": "loose",
-      "extractVersionTemplate": "^(?:openjdk-)?(?<version>\\d+(?:\\.\\d+)?)",
-      "autoReplaceStringTemplate": "{{depName}} = \"{{#if (equals depName 'java')}}{{newMajor}}{{else if (equals depName 'node')}}{{newMajor}}{{else}}{{newMajor}}.{{newMinor}}{{/if}}\""
-    },
     {
       "customType": "regex",
       "managerFilePatterns": [
