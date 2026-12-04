@@ -244,11 +244,22 @@ object ContractId {
   )(implicit p: ContractIdParser[T]): ContractId[T] =
     apply(CountryCode(countryCode), ProviderId(providerId), instanceValue, Some(checkDigit))
 
-  def apply[T <: ContractIdStandard](s: String)(implicit p: ContractIdParser[T]): ContractId[T] = {
+  def apply[T <: ContractIdStandard](s: String)(implicit p: ContractIdParser[T]): ContractId[T] =
+    apply[T](s, SeparatorPolicy.Lenient)
+
+  /** Parses `s` like `apply[T](s)`, then rejects its separators when they break `policy`. */
+  def apply[T <: ContractIdStandard](s: String, policy: SeparatorPolicy)(implicit
+      p: ContractIdParser[T]
+  ): ContractId[T] = {
     val Matcher = p.FullRegex
 
     s match {
       case Matcher(country, prov, instance, check) =>
+        if (!followsSeparatorPolicy(s, policy, positions = if (check != null) 3 else 2))
+          throw new ValidationException(
+            s"$s does not follow the ${policy.name} separator policy for ${p.name}",
+            ParseFailureReason.Format
+          )
         if (check != null) {
           require(check.length == 1, "check length must equal 1")
           apply(country, prov, instance, check.head)
@@ -258,13 +269,40 @@ object ContractId {
     }
   }
 
+  // The full regex already matched, so the only non-alphanumeric characters left are separators.
+  private def followsSeparatorPolicy(s: String, policy: SeparatorPolicy, positions: Int): Boolean = {
+    val separators = s.filterNot(c =>
+      (c >= '0' && c <= '9') ||
+        (c >= 'A' && c <= 'Z') ||
+        (c >= 'a' && c <= 'z')
+    )
+    policy match {
+      case SeparatorPolicy.Lenient => true
+      case SeparatorPolicy.Consistent =>
+        separators.isEmpty || (separators.length == positions && separators.forall(_ == separators.head))
+      case SeparatorPolicy.Compact => separators.isEmpty
+    }
+  }
+
   def tryParse[T <: ContractIdStandard](s: String)(implicit
       p: ContractIdParser[T]
   ): Either[ParseFailure, ContractId[T]] =
-    ValidationException.attempt(apply[T](s))
+    tryParse[T](s, SeparatorPolicy.Lenient)
+
+  /** Like `tryParse[T](s)`, under the given separator policy. */
+  def tryParse[T <: ContractIdStandard](s: String, policy: SeparatorPolicy)(implicit
+      p: ContractIdParser[T]
+  ): Either[ParseFailure, ContractId[T]] =
+    ValidationException.attempt(apply[T](s, policy))
 
   def opt[T <: ContractIdStandard](s: String)(implicit p: ContractIdParser[T]): Option[ContractId[T]] =
-    Try(apply[T](s)).toOption
+    opt[T](s, SeparatorPolicy.Lenient)
+
+  /** Like `opt[T](s)`, under the given separator policy. */
+  def opt[T <: ContractIdStandard](s: String, policy: SeparatorPolicy)(implicit
+      p: ContractIdParser[T]
+  ): Option[ContractId[T]] =
+    Try(apply[T](s, policy)).toOption
 
   def unapply(c: ContractId[?]): Option[(CountryCode, ProviderId, String, Char)] =
     Some((c.countryCode, c.providerId, c.instanceValue, c.checkDigit))
