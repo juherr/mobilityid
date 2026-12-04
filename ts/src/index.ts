@@ -25,5 +25,6 @@ export { MobilityIdParsers } from "./parsers.js";
 export { OperatorIdDin, OperatorIdIso, type OperatorId } from "./operator-id.js";
 export { ValidationError, type ParseFailureReason, type ParseResult } from "./parse-result.js";
 export { PartyId } from "./party-id.js";
+export { SeparatorPolicies, type SeparatorPolicy } from "./separator-policy.js";
 export { PhoneCountryCode } from "./phone-country-code.js";
 export { ProviderId } from "./provider-id.js";

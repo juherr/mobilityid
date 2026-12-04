@@ -42,7 +42,7 @@ JSON
 npm install --silent --no-audit --no-fund --prefix "${consumer}" "${tarball}"
 
 cat > "${consumer}/smoke.mjs" <<'JS'
-import { ContractId, ContractIdStandards, CountryCode, EvseIdIso, ISO_3166_ALPHA2, MobilityIdParsers, ValidationError } from "@juherr/mobilityid";
+import { ContractId, ContractIdStandards, CountryCode, EvseIdIso, ISO_3166_ALPHA2, MobilityIdParsers, SeparatorPolicies, ValidationError } from "@juherr/mobilityid";
 
 const strict = ContractId.parseStrict(ContractIdStandards.ISO, "NL-TNM-000122045-U");
 if (strict.toCompactString() !== "NLTNM000122045U") throw new Error("unexpected rendering " + strict);
@@ -71,6 +71,10 @@ try {
 } catch (error) {
   if (!(error instanceof ValidationError) || error.reason !== "id-type") throw error;
 }
+// The separator policy is opt-in: the default stays lenient, COMPACT refuses any separator.
+if (ContractId.parse(ContractIdStandards.ISO, "NL-TNM000122045U") === null) throw new Error("default policy must stay lenient");
+const compact = ContractId.tryParse(ContractIdStandards.ISO, "NL-TNM-000122045-U", SeparatorPolicies.COMPACT);
+if (compact.ok || compact.reason !== "format") throw new Error("unexpected COMPACT outcome " + JSON.stringify(compact));
 console.log("@juherr/mobilityid consumer smoke (node): OK", String(strict), String(evse));
 JS
 node "${consumer}/smoke.mjs"
@@ -86,9 +90,11 @@ import {
   ISO_3166_ALPHA2,
   OperatorIdIso,
   ProviderId,
+  SeparatorPolicies,
   type ContractIdStandard,
   type ParseFailureReason,
   type ParseResult,
+  type SeparatorPolicy,
 } from "@juherr/mobilityid";
 
 const standard: ContractIdStandard = ContractIdStandards.ISO;
@@ -122,6 +128,11 @@ function label(code: ParseFailureReason): string {
     }
   }
 }
+// The separator policy is a closed string union, accepted as an optional third argument.
+const policy: SeparatorPolicy = SeparatorPolicies.CONSISTENT;
+const consistent: ContractId | null = ContractId.parse(standard, "NLTNM000122045U", policy);
+// @ts-expect-error an unknown policy does not type-check
+const unknownPolicy: SeparatorPolicy = "STRICT";
 // `CountryCode` is a literal union: a known code type-checks as is, a string does not, and the
 // lowercase form only gets in through the parser.
 const country: CountryCode = CountryCode.from("nl");
@@ -136,7 +147,7 @@ const lowercase: CountryCode = "nl";
 // the same values.
 // @ts-expect-error a ProviderId is not an OperatorIdIso
 const crossed: OperatorIdIso = ProviderId.from("TNM");
-export { strict, tolerant, notNull, outcome, reason, noReason, label, literal, first, widened, unbranded, lowercase, crossed };
+export { strict, tolerant, notNull, outcome, reason, noReason, label, consistent, unknownPolicy, literal, first, widened, unbranded, lowercase, crossed };
 TS
 cat > "${consumer}/tsconfig.json" <<'JSON'
 { "compilerOptions": { "module": "NodeNext", "moduleResolution": "NodeNext", "strict": true, "noEmit": true, "skipLibCheck": false, "types": [] }, "files": ["smoke.ts"] }
