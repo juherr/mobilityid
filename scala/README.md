@@ -144,7 +144,13 @@ res1:  com.thenewmotion.mobilityid.ContractId[com.thenewmotion.mobilityid.Contra
 
 scala> ContractId[DIN]("NL-TNM-012204-5").convertTo[EMI3]
 res2: com.thenewmotion.mobilityid.ContractId[com.thenewmotion.mobilityid.ContractIdStandard.EMI3] = NL-TNM-C00122045-K
+
+scala> ContractId[ISO]("NL-TNM-C00122045-K").convertTo[EMI3]
+res3: com.thenewmotion.mobilityid.ContractId[com.thenewmotion.mobilityid.ContractIdStandard.EMI3] = NL-TNM-C00122045-K
 ```
+
+An ISO contract id converts to EMI3 only when its instance is EMI3-shaped (starts with `C`); the check digit is kept,
+since both standards compute it the same way. Any other ISO instance throws `ContractIdConversionException`.
 
 Also you can print them in various formats
 
@@ -347,7 +353,8 @@ res7: String = operator-id
 
 The strict factories throw `ValidationException`, an `IllegalArgumentException` carrying the same `reason` (and
 `toParseFailure`), so existing `catch { case e: IllegalArgumentException => … }` blocks keep working. Contract id
-conversions that cannot reach the requested standard (`convertTo[DIN]` without the `C0` prefix) throw
+conversions that cannot reach the requested standard (`convertTo[DIN]` without the `C0` prefix,
+`convertTo[EMI3]` from an ISO instance that does not start with `C`) throw
 `ContractIdConversionException`, an `IllegalStateException` whose reason is `Unconvertible`. `tryParse` only turns a
 `ValidationException` into a `Left`: any other exception is a bug and propagates.
 
@@ -368,8 +375,7 @@ The codes and the rules that attribute them are shared by every port; the TypeSc
 [API design notes](../ts/README.md#api-design) are the source of truth. In short, a component code is given only when
 the failing component is certain, otherwise the reason is `Format`: a full EVSE id is split only in its starred form
 (`FR*DEMO*E1` is `operator-id`, `NL*TNM*840*6487` is `id-type`), and `EvseId.tryParse` reports the reason of the format
-the input looks like (a leading letter is ISO, a leading `+` or digit is DIN). Scala has no ISO to EMI3 contract id
-converter, so that conversion does not compile rather than failing with `Unconvertible`.
+the input looks like (a leading letter is ISO, a leading `+` or digit is DIN).
 
 #### Interpolators module ####
 

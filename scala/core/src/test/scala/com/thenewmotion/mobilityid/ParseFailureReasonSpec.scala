@@ -118,6 +118,10 @@ class ParseFailureReasonSpec extends mutable.Specification {
       conversionReasonOf(emi3.convertTo[DIN]) must beSome("unconvertible")
       emi3.convertTo[DIN] must throwA[IllegalStateException]
     }
+    "report unconvertible on an ISO to EMI3 conversion of a non-EMI3 instance" in {
+      val iso = ContractId[ISO]("NL-TNM-000122045-U")
+      conversionReasonOf(iso.convertTo[EMI3]) must beSome("unconvertible")
+    }
     "report unconvertible on the deprecated ISO to DIN conversion" in {
       val iso = ContractId[ISO]("NL", "TNM", "012345678")
       conversionReasonOf(ContractIdConverter.ISOToDIN(iso): @annotation.nowarn("cat=deprecation")) must

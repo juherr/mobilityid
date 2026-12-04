@@ -21,7 +21,7 @@ import scala.annotation.{implicitNotFound, nowarn}
 import scala.util.Try
 import scala.util.matching.Regex
 
-import ContractIdParser.DINParser
+import ContractIdParser.{DINParser, EMI3Parser}
 import ContractIdStandard._
 
 sealed trait ContractIdStandard
@@ -151,6 +151,18 @@ object ContractIdConverter {
   implicit object EMI3ToISO extends ContractIdConverter[EMI3, ISO] {
     override def apply(b: ContractId[EMI3]): ContractId[ISO] =
       ContractId[ISO](b.countryCode, b.providerId, b.instanceValue, Some(b.checkDigit))
+  }
+
+  // ISO and EMI3 share CheckDigitIso over the same payload, so an EMI3-shaped ISO instance
+  // keeps its check digit.
+  implicit object ISOToEMI3 extends ContractIdConverter[ISO, EMI3] {
+    private val EMI3Instance = EMI3Parser.InstanceRegex
+
+    override def apply(b: ContractId[ISO]): ContractId[EMI3] =
+      b.instanceValue match {
+        case EMI3Instance(_) => ContractId[EMI3](b.countryCode, b.providerId, b.instanceValue, Some(b.checkDigit))
+        case _ => throw new ContractIdConversionException(s"$b cannot be converted to ${EMI3Parser.name} format")
+      }
   }
 }
 
