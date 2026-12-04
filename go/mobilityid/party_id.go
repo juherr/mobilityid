@@ -41,7 +41,7 @@ func NewPartyID(id string) (*PartyID, error) {
 
 	cc, err := NewCountryCode(matches[1])
 	if err != nil {
-		return nil, withReason(ReasonCountryCode, fmt.Errorf("%w: '%s': %w", ErrInvalidPartyID, id, err))
+		return nil, rewrap(err, fmt.Errorf("%w: '%s': %w", ErrInvalidPartyID, id, err))
 	}
 
 	return &PartyID{

@@ -74,9 +74,7 @@ func NewEvseIDFromParts(countryCode string, operatorID string, powerOutletID str
 		return &EvseID{din: din}, nil
 	}
 
-	isoPriority, _ := evseIDPartsFailure(countryCode, operatorID, powerOutletID, true)
-	dinPriority, _ := evseIDPartsFailure(countryCode, operatorID, powerOutletID, false)
-	if isoPriority >= dinPriority {
+	if evseIDPartsRank(isoErr) >= evseIDPartsRank(dinErr) {
 		return nil, isoErr
 	}
 	return nil, dinErr
@@ -140,34 +138,17 @@ func (eid *EvseID) IsDIN() bool {
 	return eid != nil && eid.din != nil
 }
 
-// evseIDPartsFailure ranks the first failing component of an EVSE id given by parts (1 country,
-// 2 operator, 3 power outlet; 0 when all pass) and names it.
-func evseIDPartsFailure(countryCode string, operatorID string, powerOutletID string, iso bool) (int, Reason) {
-	if iso {
-		if _, err := NewCountryCode(countryCode); err != nil {
-			return 1, ReasonCountryCode
-		}
-		if _, err := NewOperatorIDISO(operatorID); err != nil {
-			return 2, ReasonOperatorID
-		}
-		if !evseIDISOFromPartsPowerOutletRegex.MatchString(powerOutletID) {
-			return 3, ReasonPowerOutletID
-		}
-		return 0, ""
+// evseIDPartsRank ranks how far an EVSE id given by parts got before err (1 country, 2 operator,
+// 3 power outlet; 0 for any other reason).
+func evseIDPartsRank(err error) int {
+	switch reasonOf(err) {
+	case ReasonCountryCode, ReasonPhoneCountryCode:
+		return 1
+	case ReasonOperatorID:
+		return 2
+	case ReasonPowerOutletID:
+		return 3
+	default:
+		return 0
 	}
-
-	ccRaw := countryCode
-	if len(ccRaw) == 0 || ccRaw[0] != '+' {
-		ccRaw = "+" + ccRaw
-	}
-	if _, err := NewPhoneCountryCode(ccRaw); err != nil {
-		return 1, ReasonPhoneCountryCode
-	}
-	if _, err := NewOperatorIDDIN(operatorID); err != nil {
-		return 2, ReasonOperatorID
-	}
-	if !evseIDDINFromPartsPowerOutletRegex.MatchString(powerOutletID) {
-		return 3, ReasonPowerOutletID
-	}
-	return 0, ""
 }

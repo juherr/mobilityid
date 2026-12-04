@@ -89,10 +89,8 @@ func diagnoseEvseIDDIN(id string) Reason {
 	if evseIDDINCountryAndOperatorRegex.MatchString(country) || evseIDDINOverlongOperatorRegex.MatchString(operator) {
 		return ReasonFormat
 	}
-	if _, reason := evseIDPartsFailure(country, operator, strings.Join(parts[2:], "*"), false); reason != "" {
-		return reason
-	}
-	return ReasonFormat
+	_, err := NewEvseIDDINFromParts(country, operator, strings.Join(parts[2:], "*"))
+	return reasonOf(err)
 }
 
 // NewEvseIDDINFromParts builds a DIN EVSE ID from its components.
