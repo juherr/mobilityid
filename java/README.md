@@ -104,7 +104,7 @@ switch (ContractId.tryParse(ContractIdStandard.ISO, "NL-TNM-000122045-X")) {
   are documented once, in the TypeScript reference: [`ts/README.md`](../ts/README.md#api-design).
 - `ValidationException.reason()` carries the same code for strict callers;
   `ContractId.convertTo` throws `ContractIdConversionException` (an `IllegalStateException`)
-  with reason `unconvertible`. Java still refuses every ISO to EMI3 conversion (#111).
+  with reason `unconvertible`.
 - `parseStrict` on `EvseIdIso`, `EvseIdDin`, `EvseId` and `PartyId` uses the TypeScript
   messages (`Invalid ISO EVSE ID: …`, `Invalid EVSE ID: … (ISO: …; DIN: …)`,
   `Invalid party ID: …`). Messages that existed before keep their text.
@@ -137,6 +137,10 @@ var din = ContractId.parseStrict(ContractIdStandard.DIN, "NL-TNM-012204-5");
 var emi3 = din.convertTo(ContractIdStandard.EMI3);
 var iso = din.convertTo(ContractIdStandard.ISO);
 ```
+
+An ISO contract id converts to EMI3 only when its instance is EMI3-shaped (starts with `C`);
+the check digit is kept, since both standards compute it the same way. Any other ISO instance
+throws `ContractIdConversionException` with reason `unconvertible`.
 
 Parse EVSE ID and branch by format:
 

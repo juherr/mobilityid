@@ -154,6 +154,10 @@ which requires a dated section for the version below and a matching file in
 
 ### Changed
 
+- **Scala, Java, PHP:** an ISO contract id whose instance is EMI3-shaped (starts with `C`)
+  converts to EMI3, keeping its check digit, as TypeScript and Go already did; any other ISO
+  instance is refused with the unconvertible reason. Scala gains the `ISOToEMI3` converter
+  (#111).
 - **Go:** golangci-lint 2.15 in CI and `mise.toml`. 2.13 could not read the export data of
   Go 1.27.2 (`export data version 5 is greater than maximum supported version 4`), which failed
   the Go 1.27 lint leg.

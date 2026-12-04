@@ -214,8 +214,6 @@ class ParseFailureReasonTest {
                 Arguments.of(
                         ContractId.parseStrict(ContractIdStandard.ISO, "NL-TNM-000122045-U"), ContractIdStandard.EMI3),
                 Arguments.of(
-                        ContractId.parseStrict(ContractIdStandard.ISO, "NL-TNM-C00122045-K"), ContractIdStandard.EMI3),
-                Arguments.of(
                         ContractId.parseStrict(ContractIdStandard.ISO, "NL-TNM-C00122045-K"), ContractIdStandard.DIN));
     }
 
@@ -229,9 +227,9 @@ class ParseFailureReasonTest {
     }
 
     @Test
-    void isoToEmi3KeepsItsMessage() {
+    void isoToEmi3NamesTheIdAndTheTargetFormat() {
         var iso = ContractId.parseStrict(ContractIdStandard.ISO, "NL-TNM-000122045-U");
         assertThatThrownBy(() -> iso.convertTo(ContractIdStandard.EMI3))
-                .hasMessage("Direct conversion from ISO to EMI3 is not supported");
+                .hasMessage("NL-TNM-000122045-U cannot be converted to EMI3 format");
     }
 }
