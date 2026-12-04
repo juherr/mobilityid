@@ -16,6 +16,7 @@
  */
 package dev.juherr.mobilityid4j;
 
+import java.util.Objects;
 import java.util.Optional;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
@@ -28,10 +29,9 @@ import org.jspecify.annotations.Nullable;
  * @param powerOutletId outlet identifier fragment without leading {@code E}
  */
 public record EvseIdIso(CountryCode countryCode, OperatorIdIso operatorId, String powerOutletId) implements EvseId {
-    private static final Pattern POWER_OUTLET = Pattern.compile("[A-Za-z0-9*]{1,31}");
+    static final Pattern POWER_OUTLET = Pattern.compile("[A-Za-z0-9*]{1,31}");
     // The id type is matched case-insensitively like the rest of the id; toString() renders "E".
-    private static final Pattern FULL =
-            Pattern.compile("^([A-Za-z]{2})\\*?([A-Za-z0-9]{3})\\*?[Ee]([A-Za-z0-9*]{1,31})$");
+    static final Pattern FULL = Pattern.compile("^([A-Za-z]{2})\\*?([A-Za-z0-9]{3})\\*?[Ee]([A-Za-z0-9*]{1,31})$");
 
     /**
      * Creates and validates an ISO EVSE identifier.
@@ -39,7 +39,7 @@ public record EvseIdIso(CountryCode countryCode, OperatorIdIso operatorId, Strin
     public EvseIdIso {
         var normalizedPower = Ascii.toUpperCase(powerOutletId);
         if (!POWER_OUTLET.matcher(normalizedPower).matches()) {
-            throw new IllegalArgumentException("Invalid powerOutletId for ISO format");
+            throw new ValidationException("Invalid powerOutletId for ISO format", ParseFailureReason.POWER_OUTLET_ID);
         }
         powerOutletId = normalizedPower;
     }
@@ -55,7 +55,8 @@ public record EvseIdIso(CountryCode countryCode, OperatorIdIso operatorId, Strin
     public static EvseIdIso of(String countryCode, String operatorId, String powerOutletId) {
         var error = validate(countryCode, operatorId, powerOutletId);
         if (error.isPresent()) {
-            throw new IllegalArgumentException(error.orElseThrow().description());
+            var failure = error.orElseThrow();
+            throw failure.toException();
         }
         return new EvseIdIso(
                 CountryCode.of(countryCode), OperatorIdIso.of(operatorId), Ascii.toUpperCase(powerOutletId));
@@ -82,22 +83,53 @@ public record EvseIdIso(CountryCode countryCode, OperatorIdIso operatorId, Strin
         }
     }
 
+    /**
+     * Parses an ISO EVSE identifier.
+     *
+     * @param evseId raw EVSE ID
+     * @return parsed ISO EVSE ID
+     * @throws ValidationException with the reason of the failing component when the starred form
+     *     tells it apart, {@link ParseFailureReason#FORMAT} otherwise
+     */
+    public static EvseIdIso parseStrict(String evseId) {
+        var parsed = parse(evseId);
+        if (parsed != null) {
+            return parsed;
+        }
+        var failure = Objects.requireNonNull(EvseParseFailure.iso(evseId));
+        throw failure.toException();
+    }
+
+    /**
+     * Parses an ISO EVSE identifier, reporting why it is invalid instead of throwing.
+     *
+     * @param evseId raw EVSE ID
+     * @return the ISO EVSE ID, or the failure {@link #parseStrict(String)} would throw
+     */
+    public static ParseResult<EvseIdIso> tryParse(@Nullable String evseId) {
+        return ParseAttempt.attempt(evseId, EvseIdIso::parseStrict);
+    }
+
     static Optional<EvseValidationError> validate(String countryCode, String operatorId, String powerOutletId) {
         if (countryCode == null || operatorId == null || powerOutletId == null) {
-            return Optional.of(new EvseValidationError(1, "Invalid countryCode for ISO or DIN format"));
+            return Optional.of(new EvseValidationError(
+                    1, "Invalid countryCode for ISO or DIN format", ParseFailureReason.COUNTRY_CODE));
         }
         var cc = Ascii.toUpperCase(countryCode);
         var op = Ascii.toUpperCase(operatorId);
         var po = Ascii.toUpperCase(powerOutletId);
 
         if (CountryCode.parse(cc) == null) {
-            return Optional.of(new EvseValidationError(1, "Invalid countryCode for ISO or DIN format"));
+            return Optional.of(new EvseValidationError(
+                    1, "Invalid countryCode for ISO or DIN format", ParseFailureReason.COUNTRY_CODE));
         }
         if (OperatorIdIso.parse(op) == null) {
-            return Optional.of(new EvseValidationError(2, "Invalid operatorId for ISO format"));
+            return Optional.of(
+                    new EvseValidationError(2, "Invalid operatorId for ISO format", ParseFailureReason.OPERATOR_ID));
         }
         if (!POWER_OUTLET.matcher(po).matches()) {
-            return Optional.of(new EvseValidationError(3, "Invalid powerOutletId for ISO format"));
+            return Optional.of(new EvseValidationError(
+                    3, "Invalid powerOutletId for ISO format", ParseFailureReason.POWER_OUTLET_ID));
         }
         return Optional.empty();
     }

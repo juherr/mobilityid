@@ -32,15 +32,15 @@ public record PhoneCountryCode(String value) {
      */
     public PhoneCountryCode {
         if (value == null) {
-            throw new IllegalArgumentException(
-                    "phone Country Code must start with a '+' sign and be followed by 1-3 digits. (Was: null)");
+            throw new ValidationException(
+                    "phone Country Code must start with a '+' sign and be followed by 1-3 digits. (Was: null)",
+                    ParseFailureReason.PHONE_COUNTRY_CODE);
         }
         var matcher = PATTERN.matcher(value);
         if (!matcher.matches()) {
-            throw new IllegalArgumentException(
-                    "phone Country Code must start with a '+' sign and be followed by 1-3 digits. (Was: "
-                            + value
-                            + ")");
+            throw new ValidationException(
+                    "phone Country Code must start with a '+' sign and be followed by 1-3 digits. (Was: " + value + ")",
+                    ParseFailureReason.PHONE_COUNTRY_CODE);
         }
         value = "+" + matcher.group(1);
     }
@@ -70,6 +70,16 @@ public record PhoneCountryCode(String value) {
         } catch (IllegalArgumentException e) {
             return null;
         }
+    }
+
+    /**
+     * Parses a phone country code, reporting why it is invalid instead of throwing.
+     *
+     * @param value candidate phone country code
+     * @return the phone country code, or the failure {@link #of(String)} would throw
+     */
+    public static ParseResult<PhoneCountryCode> tryParse(@Nullable String value) {
+        return ParseAttempt.attempt(value, PhoneCountryCode::of);
     }
 
     @Override

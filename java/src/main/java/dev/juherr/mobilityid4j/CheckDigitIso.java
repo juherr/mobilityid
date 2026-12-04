@@ -42,14 +42,15 @@ public final class CheckDigitIso {
     public static char compute(String code) {
         String normalized = Ascii.toUpperCase(code);
         if (normalized.length() != P1S.length) {
-            throw new IllegalArgumentException("Code must have a length of " + P1S.length);
+            throw new ValidationException("Code must have a length of " + P1S.length, ParseFailureReason.FORMAT);
         }
         if (normalized.length() != P2S.length) {
-            throw new IllegalArgumentException("Code must have a length of " + P2S.length);
+            throw new ValidationException("Code must have a length of " + P2S.length, ParseFailureReason.FORMAT);
         }
         for (int i = 0; i < normalized.length(); i++) {
             if (!Ascii.isUpperOrDigit(normalized.charAt(i))) {
-                throw new IllegalArgumentException("Code must consist of uppercase ASCII letters and digits");
+                throw new ValidationException(
+                        "Code must consist of uppercase ASCII letters and digits", ParseFailureReason.FORMAT);
             }
         }
 
@@ -69,7 +70,7 @@ public final class CheckDigitIso {
             char ch = code.charAt(i);
             Matrix encoded = ENCODING.get(ch);
             if (encoded == null) {
-                throw new IllegalArgumentException("Invalid character: " + ch + ".");
+                throw new ValidationException("Invalid character: " + ch + ".", ParseFailureReason.FORMAT);
             }
             Vec row = firstRow ? new Vec(encoded.m11, encoded.m12) : new Vec(encoded.m21, encoded.m22);
             v = v.plus(row.times(ps[i]));

@@ -100,7 +100,8 @@ public final class ContractId {
         var fullPattern = fullPattern(standard);
         var matcher = fullPattern.matcher(raw);
         if (!matcher.matches()) {
-            throw new IllegalArgumentException(raw + " is not a valid Contract Id for " + standard.displayName());
+            throw new ValidationException(
+                    raw + " is not a valid Contract Id for " + standard.displayName(), ParseFailureReason.FORMAT);
         }
 
         var country = matcher.group(1);
@@ -132,6 +133,18 @@ public final class ContractId {
         }
     }
 
+    /**
+     * Parses an identifier for a specific standard, reporting why it is invalid instead of throwing.
+     *
+     * @param standard identifier standard
+     * @param raw contract ID string
+     * @return the contract ID, or the failure {@link #parseStrict(ContractIdStandard, String)} would
+     *     throw
+     */
+    public static ParseResult<ContractId> tryParse(ContractIdStandard standard, @Nullable String raw) {
+        return ParseAttempt.attempt(raw, value -> parseStrict(standard, value));
+    }
+
     private static ContractId of(
             ContractIdStandard standard,
             CountryCode countryCode,
@@ -145,8 +158,9 @@ public final class ContractId {
         if (checkDigit.isPresent()) {
             var provided = Ascii.toUpperCase(checkDigit.orElseThrow());
             if (provided != computedCheck) {
-                throw new IllegalArgumentException(
-                        "Given check digit '" + provided + "' is not equal to computed '" + computedCheck + "'");
+                throw new ValidationException(
+                        "Given check digit '" + provided + "' is not equal to computed '" + computedCheck + "'",
+                        ParseFailureReason.CHECK_DIGIT);
             }
         }
 
@@ -158,6 +172,7 @@ public final class ContractId {
      *
      * @param target target standard
      * @return converted contract ID
+     * @throws ContractIdConversionException if the target standard cannot express this identifier
      */
     public ContractId convertTo(ContractIdStandard target) {
         if (target == standard) {
@@ -193,7 +208,7 @@ public final class ContractId {
         return switch (target) {
             case DIN -> {
                 if (!instanceValue.startsWith("C0")) {
-                    throw new IllegalStateException(
+                    throw new ContractIdConversionException(
                             this + " cannot be converted to " + ContractIdStandard.DIN.displayName() + " format");
                 }
                 var dinInstance = instanceValue.substring(2, 8);
@@ -210,7 +225,7 @@ public final class ContractId {
         return switch (target) {
             case DIN -> {
                 if (!instanceValue.startsWith("00")) {
-                    throw new IllegalStateException(
+                    throw new ContractIdConversionException(
                             this + " cannot be converted to " + ContractIdStandard.DIN.displayName() + " format");
                 }
                 var dinInstance = instanceValue.substring(2, 8);
@@ -218,7 +233,7 @@ public final class ContractId {
                 yield of(ContractIdStandard.DIN, countryCode.toString(), providerId.toString(), dinInstance, dinCheck);
             }
             case ISO -> this;
-            case EMI3 -> throw new IllegalStateException("Direct conversion from ISO to EMI3 is not supported");
+            case EMI3 -> throw new ContractIdConversionException("Direct conversion from ISO to EMI3 is not supported");
         };
     }
 
@@ -324,8 +339,9 @@ public final class ContractId {
     private static void validateInstanceValue(ContractIdStandard standard, String instanceValue) {
         var p = instancePattern(standard);
         if (!p.matcher(instanceValue).matches()) {
-            throw new IllegalArgumentException(
-                    instanceValue + " is not a valid instance value for " + standard.displayName() + " format");
+            throw new ValidationException(
+                    instanceValue + " is not a valid instance value for " + standard.displayName() + " format",
+                    ParseFailureReason.INSTANCE);
         }
     }
 

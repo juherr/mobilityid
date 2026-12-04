@@ -28,7 +28,7 @@ public record ProviderId(String id) {
      * Creates and validates a provider identifier.
      */
     public ProviderId {
-        id = new PartyCode(id).value();
+        id = PartyCode.normalize(id, ParseFailureReason.PROVIDER_ID);
     }
 
     /**
@@ -56,6 +56,16 @@ public record ProviderId(String id) {
         } catch (IllegalArgumentException e) {
             return null;
         }
+    }
+
+    /**
+     * Parses a provider identifier, reporting why it is invalid instead of throwing.
+     *
+     * @param id candidate provider ID
+     * @return the provider ID, or the failure {@link #of(String)} would throw
+     */
+    public static ParseResult<ProviderId> tryParse(@Nullable String id) {
+        return ParseAttempt.attempt(id, ProviderId::of);
     }
 
     @Override

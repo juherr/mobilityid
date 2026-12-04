@@ -24,6 +24,8 @@ import dev.juherr.mobilityid4j.EvseIdDin;
 import dev.juherr.mobilityid4j.EvseIdIso;
 import dev.juherr.mobilityid4j.OperatorIdDin;
 import dev.juherr.mobilityid4j.OperatorIdIso;
+import dev.juherr.mobilityid4j.ParseResult;
+import dev.juherr.mobilityid4j.PartyId;
 import dev.juherr.mobilityid4j.PhoneCountryCode;
 import dev.juherr.mobilityid4j.ProviderId;
 import org.jspecify.annotations.Nullable;
@@ -140,5 +142,135 @@ public final class MobilityIdParsers {
      */
     public static @Nullable OperatorIdDin parseOperatorIdDin(@Nullable String raw) {
         return OperatorIdDin.parse(raw);
+    }
+
+    /**
+     * Parses a party ID.
+     *
+     * @param raw raw party ID
+     * @return parsed party ID, or {@code null} when invalid
+     */
+    public static @Nullable PartyId parsePartyId(@Nullable String raw) {
+        return PartyId.parse(raw);
+    }
+
+    /**
+     * Parses a country code, reporting why it is invalid instead of throwing.
+     *
+     * @param raw raw value
+     * @return the parsed value, or the failure with its message and reason
+     */
+    public static ParseResult<CountryCode> tryParseCountryCode(@Nullable String raw) {
+        return CountryCode.tryParse(raw);
+    }
+
+    /**
+     * Parses a phone country code, reporting why it is invalid instead of throwing.
+     *
+     * @param raw raw value
+     * @return the parsed value, or the failure with its message and reason
+     */
+    public static ParseResult<PhoneCountryCode> tryParsePhoneCountryCode(@Nullable String raw) {
+        return PhoneCountryCode.tryParse(raw);
+    }
+
+    /**
+     * Parses a provider ID, reporting why it is invalid instead of throwing.
+     *
+     * @param raw raw value
+     * @return the parsed value, or the failure with its message and reason
+     */
+    public static ParseResult<ProviderId> tryParseProviderId(@Nullable String raw) {
+        return ProviderId.tryParse(raw);
+    }
+
+    /**
+     * Parses an ISO operator ID, reporting why it is invalid instead of throwing.
+     *
+     * @param raw raw value
+     * @return the parsed value, or the failure with its message and reason
+     */
+    public static ParseResult<OperatorIdIso> tryParseOperatorIdIso(@Nullable String raw) {
+        return OperatorIdIso.tryParse(raw);
+    }
+
+    /**
+     * Parses a DIN operator ID, reporting why it is invalid instead of throwing.
+     *
+     * @param raw raw value
+     * @return the parsed value, or the failure with its message and reason
+     */
+    public static ParseResult<OperatorIdDin> tryParseOperatorIdDin(@Nullable String raw) {
+        return OperatorIdDin.tryParse(raw);
+    }
+
+    /**
+     * Parses a party ID, reporting why it is invalid instead of throwing.
+     *
+     * @param raw raw value
+     * @return the parsed value, or the failure with its message and reason
+     */
+    public static ParseResult<PartyId> tryParsePartyId(@Nullable String raw) {
+        return PartyId.tryParse(raw);
+    }
+
+    /**
+     * Parses an ISO contract ID, reporting why it is invalid instead of throwing.
+     *
+     * @param raw raw value
+     * @return the parsed value, or the failure with its message and reason
+     */
+    public static ParseResult<ContractId> tryParseContractIdIso(@Nullable String raw) {
+        return ContractId.tryParse(ContractIdStandard.ISO, raw);
+    }
+
+    /**
+     * Parses a DIN contract ID, reporting why it is invalid instead of throwing.
+     *
+     * @param raw raw value
+     * @return the parsed value, or the failure with its message and reason
+     */
+    public static ParseResult<ContractId> tryParseContractIdDin(@Nullable String raw) {
+        return ContractId.tryParse(ContractIdStandard.DIN, raw);
+    }
+
+    /**
+     * Parses an EMI3 contract ID, reporting why it is invalid instead of throwing.
+     *
+     * @param raw raw value
+     * @return the parsed value, or the failure with its message and reason
+     */
+    public static ParseResult<ContractId> tryParseContractIdEmi3(@Nullable String raw) {
+        return ContractId.tryParse(ContractIdStandard.EMI3, raw);
+    }
+
+    /**
+     * Parses an EVSE ID in ISO or DIN format, reporting why it is invalid instead of throwing.
+     *
+     * @param raw raw value
+     * @return the parsed value, or the failure with its message and reason
+     */
+    public static ParseResult<EvseId> tryParseEvseId(@Nullable String raw) {
+        return EvseId.tryParse(raw);
+    }
+
+    /**
+     * Parses an ISO EVSE ID, reporting why it is invalid instead of throwing.
+     *
+     * @param raw raw value
+     * @return the parsed value, or the failure with its message and reason
+     */
+    public static ParseResult<EvseIdIso> tryParseEvseIdIso(@Nullable String raw) {
+        return EvseIdIso.tryParse(raw);
+    }
+
+    /**
+     * Parses a DIN EVSE ID, reporting why it is invalid instead of throwing.
+     *
+     * @param raw raw value
+     * @return the parsed value, or the failure with its message and reason
+     */
+    public static ParseResult<EvseIdDin> tryParseEvseIdDin(@Nullable String raw) {
+        return EvseIdDin.tryParse(raw);
     }
 }

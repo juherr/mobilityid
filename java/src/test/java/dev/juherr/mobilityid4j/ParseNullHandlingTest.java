@@ -19,9 +19,13 @@ package dev.juherr.mobilityid4j;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.juherr.mobilityid4j.interpolators.MobilityIdParsers;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 class ParseNullHandlingTest {
+    private static final ParseResult<?> NULL_FAILURE =
+            new ParseResult.Failure<>("Input must not be null", ParseFailureReason.FORMAT);
+
     @Test
     void directParsersReturnEmptyOnNull() {
         assertThat(CountryCode.parse(null)).isNull();
@@ -44,5 +48,42 @@ class ParseNullHandlingTest {
         assertThat(MobilityIdParsers.parsePhoneCountryCode(null)).isNull();
         assertThat(MobilityIdParsers.parseOperatorIdIso(null)).isNull();
         assertThat(MobilityIdParsers.parseOperatorIdDin(null)).isNull();
+        assertThat(MobilityIdParsers.parsePartyId(null)).isNull();
+    }
+
+    @Test
+    void directTryParsersFailWithFormatOnNull() {
+        assertThat(Stream.of(
+                        CountryCode.tryParse(null),
+                        PhoneCountryCode.tryParse(null),
+                        ProviderId.tryParse(null),
+                        OperatorIdIso.tryParse(null),
+                        OperatorIdDin.tryParse(null),
+                        PartyId.tryParse(null),
+                        ContractId.tryParse(ContractIdStandard.ISO, null),
+                        ContractId.tryParse(ContractIdStandard.DIN, null),
+                        ContractId.tryParse(ContractIdStandard.EMI3, null),
+                        EvseIdIso.tryParse(null),
+                        EvseIdDin.tryParse(null),
+                        EvseId.tryParse(null)))
+                .allSatisfy(result -> assertThat(result).isEqualTo(NULL_FAILURE));
+    }
+
+    @Test
+    void convenienceTryParsersFailWithFormatOnNull() {
+        assertThat(Stream.of(
+                        MobilityIdParsers.tryParseCountryCode(null),
+                        MobilityIdParsers.tryParsePhoneCountryCode(null),
+                        MobilityIdParsers.tryParseProviderId(null),
+                        MobilityIdParsers.tryParseOperatorIdIso(null),
+                        MobilityIdParsers.tryParseOperatorIdDin(null),
+                        MobilityIdParsers.tryParsePartyId(null),
+                        MobilityIdParsers.tryParseContractIdIso(null),
+                        MobilityIdParsers.tryParseContractIdDin(null),
+                        MobilityIdParsers.tryParseContractIdEmi3(null),
+                        MobilityIdParsers.tryParseEvseId(null),
+                        MobilityIdParsers.tryParseEvseIdIso(null),
+                        MobilityIdParsers.tryParseEvseIdDin(null)))
+                .allSatisfy(result -> assertThat(result).isEqualTo(NULL_FAILURE));
     }
 }

@@ -28,7 +28,7 @@ public record OperatorIdIso(String id) implements OperatorId {
      * Creates and validates an ISO operator identifier.
      */
     public OperatorIdIso {
-        id = new PartyCode(id).value();
+        id = PartyCode.normalize(id, ParseFailureReason.OPERATOR_ID);
     }
 
     /**
@@ -56,6 +56,16 @@ public record OperatorIdIso(String id) implements OperatorId {
         } catch (IllegalArgumentException e) {
             return null;
         }
+    }
+
+    /**
+     * Parses an ISO operator identifier, reporting why it is invalid instead of throwing.
+     *
+     * @param id candidate operator ID
+     * @return the operator ID, or the failure {@link #of(String)} would throw
+     */
+    public static ParseResult<OperatorIdIso> tryParse(@Nullable String id) {
+        return ParseAttempt.attempt(id, OperatorIdIso::of);
     }
 
     @Override

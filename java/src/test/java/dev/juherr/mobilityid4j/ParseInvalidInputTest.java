@@ -18,6 +18,7 @@ package dev.juherr.mobilityid4j;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
 import java.util.function.Function;
 import java.util.stream.Stream;
@@ -32,53 +33,112 @@ import org.junit.jupiter.params.provider.MethodSource;
  * tolerant parser returns {@code null} while its strict counterpart throws.
  */
 class ParseInvalidInputTest {
-    /** {@code strict} is null for types that only expose a tolerant string parser. */
     record Family(
             String name,
-            @Nullable Function<String, Object> strict,
+            Function<String, Object> strict,
             Function<String, @Nullable Object> tolerant,
+            Function<String, ParseResult<?>> tryParse,
             String validSample,
             String invalidSample) {}
 
     static Stream<Arguments> families() {
         return Stream.of(
-                        new Family("CountryCode", CountryCode::of, CountryCode::parse, "NL", "XX"),
-                        new Family("CountryCode (shape)", CountryCode::of, CountryCode::parse, "de", "N1"),
-                        new Family("PhoneCountryCode", PhoneCountryCode::of, PhoneCountryCode::parse, "+49", "+4A"),
+                        new Family(
+                                "CountryCode", CountryCode::of, CountryCode::parse, CountryCode::tryParse, "NL", "XX"),
+                        new Family(
+                                "CountryCode (shape)",
+                                CountryCode::of,
+                                CountryCode::parse,
+                                CountryCode::tryParse,
+                                "de",
+                                "N1"),
+                        new Family(
+                                "PhoneCountryCode",
+                                PhoneCountryCode::of,
+                                PhoneCountryCode::parse,
+                                PhoneCountryCode::tryParse,
+                                "+49",
+                                "+4A"),
                         new Family(
                                 "PhoneCountryCode (length)",
                                 PhoneCountryCode::of,
                                 PhoneCountryCode::parse,
+                                PhoneCountryCode::tryParse,
                                 "31",
                                 "+1234"),
-                        new Family("ProviderId", ProviderId::of, ProviderId::parse, "TNM", "TN"),
-                        new Family("ProviderId (charset)", ProviderId::of, ProviderId::parse, "abc", "T-M"),
-                        new Family("OperatorIdIso", OperatorIdIso::of, OperatorIdIso::parse, "TNM", "T*M"),
-                        new Family("OperatorIdDin", OperatorIdDin::of, OperatorIdDin::parse, "810", "AB7"),
+                        new Family("ProviderId", ProviderId::of, ProviderId::parse, ProviderId::tryParse, "TNM", "TN"),
                         new Family(
-                                "OperatorIdDin (length)", OperatorIdDin::of, OperatorIdDin::parse, "810548", "8105481"),
-                        new Family("PartyId", null, PartyId::parse, "NL-TNM", "NLTNMA"),
+                                "ProviderId (charset)",
+                                ProviderId::of,
+                                ProviderId::parse,
+                                ProviderId::tryParse,
+                                "abc",
+                                "T-M"),
+                        new Family(
+                                "OperatorIdIso",
+                                OperatorIdIso::of,
+                                OperatorIdIso::parse,
+                                OperatorIdIso::tryParse,
+                                "TNM",
+                                "T*M"),
+                        new Family(
+                                "OperatorIdDin",
+                                OperatorIdDin::of,
+                                OperatorIdDin::parse,
+                                OperatorIdDin::tryParse,
+                                "810",
+                                "AB7"),
+                        new Family(
+                                "OperatorIdDin (length)",
+                                OperatorIdDin::of,
+                                OperatorIdDin::parse,
+                                OperatorIdDin::tryParse,
+                                "810548",
+                                "8105481"),
+                        new Family(
+                                "PartyId", PartyId::parseStrict, PartyId::parse, PartyId::tryParse, "NL-TNM", "NLTNMA"),
                         new Family(
                                 "ContractId ISO",
                                 raw -> ContractId.parseStrict(ContractIdStandard.ISO, raw),
                                 raw -> ContractId.parse(ContractIdStandard.ISO, raw),
+                                raw -> ContractId.tryParse(ContractIdStandard.ISO, raw),
                                 "NL-TNM-000122045-U",
                                 "NL-TNM-000122045-X"),
                         new Family(
                                 "ContractId EMI3",
                                 raw -> ContractId.parseStrict(ContractIdStandard.EMI3, raw),
                                 raw -> ContractId.parse(ContractIdStandard.EMI3, raw),
+                                raw -> ContractId.tryParse(ContractIdStandard.EMI3, raw),
                                 "NL-TNM-C00122045-K",
                                 "NL-TNM-000122045-U"),
                         new Family(
                                 "ContractId DIN",
                                 raw -> ContractId.parseStrict(ContractIdStandard.DIN, raw),
                                 raw -> ContractId.parse(ContractIdStandard.DIN, raw),
+                                raw -> ContractId.tryParse(ContractIdStandard.DIN, raw),
                                 "NL-TNM-122045-0",
                                 "NL-TNM-122045-1"),
-                        new Family("EvseIdIso", null, EvseIdIso::parse, "NL*TNM*E840*6487", "+49*810*000*438"),
-                        new Family("EvseId", null, EvseId::parse, "NL*TNM*E840*6487", "NL*TNM*840*6487"),
-                        new Family("EvseIdDin", null, EvseIdDin::parse, "+49*810*000*438", "NL*TNM*E840*6487"))
+                        new Family(
+                                "EvseIdIso",
+                                EvseIdIso::parseStrict,
+                                EvseIdIso::parse,
+                                EvseIdIso::tryParse,
+                                "NL*TNM*E840*6487",
+                                "+49*810*000*438"),
+                        new Family(
+                                "EvseId",
+                                EvseId::parseStrict,
+                                EvseId::parse,
+                                EvseId::tryParse,
+                                "NL*TNM*E840*6487",
+                                "NL*TNM*840*6487"),
+                        new Family(
+                                "EvseIdDin",
+                                EvseIdDin::parseStrict,
+                                EvseIdDin::parse,
+                                EvseIdDin::tryParse,
+                                "+49*810*000*438",
+                                "NL*TNM*E840*6487"))
                 .map(f -> Arguments.of(Named.of(f.name(), f)));
     }
 
@@ -87,9 +147,18 @@ class ParseInvalidInputTest {
     void tolerantParserReturnsNullWhereStrictParserThrows(Family family) {
         assertThat(family.tolerant().apply(family.validSample())).isNotNull();
         assertThat(family.tolerant().apply(family.invalidSample())).isNull();
-        var strict = family.strict();
-        if (strict != null) {
-            assertThatThrownBy(() -> strict.apply(family.invalidSample())).isInstanceOf(IllegalArgumentException.class);
-        }
+        assertThatThrownBy(() -> family.strict().apply(family.invalidSample()))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @ParameterizedTest
+    @MethodSource("families")
+    void tryParseFailsWithTheStrictMessageAndReason(Family family) {
+        assertThat(family.tryParse().apply(family.validSample())).isInstanceOf(ParseResult.Success.class);
+        var thrown = catchThrowableOfType(
+                ValidationException.class, () -> family.strict().apply(family.invalidSample()));
+        assertThat(thrown).isNotNull();
+        assertThat(family.tryParse().apply(family.invalidSample()))
+                .isEqualTo(new ParseResult.Failure<>(String.valueOf(thrown.getMessage()), thrown.reason()));
     }
 }

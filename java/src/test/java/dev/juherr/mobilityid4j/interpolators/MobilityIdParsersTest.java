@@ -37,6 +37,7 @@ class MobilityIdParsersTest {
         assertThat(MobilityIdParsers.parsePhoneCountryCode("+31")).isNotNull();
         assertThat(MobilityIdParsers.parseOperatorIdIso("TNM")).isNotNull();
         assertThat(MobilityIdParsers.parseOperatorIdDin("456")).isNotNull();
+        assertThat(MobilityIdParsers.parsePartyId("NL-TNM")).isNotNull();
     }
 
     // A power outlet id may itself start with E: a doubled E names a different EVSE (#108).

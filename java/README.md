@@ -69,11 +69,48 @@ Useful commands:
 ## API choices
 
 - idiomatic Java API (not a 1:1 Scala mirror)
-- two entry points per identifier: strict factories/parsers (`of`, `parseStrict`) throw
-  `IllegalArgumentException` on invalid input; tolerant parsers (`parse`, `MobilityIdParsers.*`)
-  return `@Nullable T` (JSpecify) and never throw, never `Optional`
+- three entry points per identifier: strict factories/parsers (`of`, `parseStrict`) throw
+  `ValidationException` (an `IllegalArgumentException`) on invalid input; tolerant parsers
+  (`parse`, `MobilityIdParsers.parseX`) return `@Nullable T` (JSpecify) and never throw, never
+  `Optional`; `tryParse` (`MobilityIdParsers.tryParseX`) returns a `ParseResult<T>` with the
+  failure reason
 - immutable domain types
 - local `var` is preferred when the inferred type is obvious at a glance; otherwise explicit types are kept for readability
+
+### Failure reasons: `tryParse`
+
+`tryParse` exists on `CountryCode`, `PhoneCountryCode`, `ProviderId`, `OperatorIdIso`,
+`OperatorIdDin`, `PartyId`, `EvseIdIso`, `EvseIdDin`, `EvseId` and
+`ContractId.tryParse(standard, raw)`, and as `MobilityIdParsers.tryParseX` for the twelve
+helpers. It returns a sealed `ParseResult<T>`: `Success<T>(T value)` or
+`Failure<T>(String error, ParseFailureReason reason)`, where `error` and `reason` are exactly
+what the strict parser throws. `valueOrNull()` collapses it to the tolerant contract.
+
+```java
+switch (ContractId.tryParse(ContractIdStandard.ISO, "NL-TNM-000122045-X")) {
+  case ParseResult.Success<ContractId> ok -> System.out.println(ok.value().toCompactString());
+  case ParseResult.Failure<ContractId> ko -> {
+    ko.error();         // "Given check digit 'X' is not equal to computed 'U'"
+    ko.reason().code(); // "check-digit"
+  }
+}
+```
+
+- `ParseFailureReason` is a closed enum; `code()` is the stable string shared with every port
+  (`format`, `country-code`, `phone-country-code`, `provider-id`, `operator-id`, `id-type`,
+  `power-outlet-id`, `instance`, `check-digit`, `unconvertible`). The meaning of each code and
+  the rules that pick it (a component code only when the failing part can be told apart, the
+  starred EVSE form, ISO for a leading letter and DIN for a leading `+` or digit in `EvseId`)
+  are documented once, in the TypeScript reference: [`ts/README.md`](../ts/README.md#api-design).
+- `ValidationException.reason()` carries the same code for strict callers;
+  `ContractId.convertTo` throws `ContractIdConversionException` (an `IllegalStateException`)
+  with reason `unconvertible`. Java still refuses every ISO to EMI3 conversion (#111).
+- `parseStrict` on `EvseIdIso`, `EvseIdDin`, `EvseId` and `PartyId` uses the TypeScript
+  messages (`Invalid ISO EVSE ID: …`, `Invalid EVSE ID: … (ISO: …; DIN: …)`,
+  `Invalid party ID: …`). Messages that existed before keep their text.
+- A `null` input gives `Failure` with reason `format` and the message
+  `Input must not be null`, the counterpart of the `null` returned by `parse(null)`.
+- Only `ValidationException` becomes a `Failure`; any other exception is a bug and propagates.
 
 ## Usage examples
 

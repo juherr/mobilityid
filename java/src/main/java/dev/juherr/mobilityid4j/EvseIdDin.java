@@ -16,6 +16,7 @@
  */
 package dev.juherr.mobilityid4j;
 
+import java.util.Objects;
 import java.util.Optional;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
@@ -30,7 +31,7 @@ import org.jspecify.annotations.Nullable;
 public record EvseIdDin(PhoneCountryCode countryCode, OperatorIdDin operatorId, String powerOutletId)
         implements EvseId {
     private static final Pattern POWER_OUTLET = Pattern.compile("[0-9*]{1,32}");
-    private static final Pattern FULL = Pattern.compile("^(\\+?[0-9]{1,3})\\*([0-9]{3,6})\\*([0-9*]{1,32})$");
+    static final Pattern FULL = Pattern.compile("^(\\+?[0-9]{1,3})\\*([0-9]{3,6})\\*([0-9*]{1,32})$");
 
     /**
      * Creates and validates a DIN EVSE identifier.
@@ -38,7 +39,7 @@ public record EvseIdDin(PhoneCountryCode countryCode, OperatorIdDin operatorId, 
     public EvseIdDin {
         var normalizedPower = Ascii.toUpperCase(powerOutletId);
         if (!POWER_OUTLET.matcher(normalizedPower).matches()) {
-            throw new IllegalArgumentException("Invalid powerOutletId for DIN format");
+            throw new ValidationException("Invalid powerOutletId for DIN format", ParseFailureReason.POWER_OUTLET_ID);
         }
         powerOutletId = normalizedPower;
     }
@@ -54,7 +55,8 @@ public record EvseIdDin(PhoneCountryCode countryCode, OperatorIdDin operatorId, 
     public static EvseIdDin of(String countryCode, String operatorId, String powerOutletId) {
         var error = validate(countryCode, operatorId, powerOutletId);
         if (error.isPresent()) {
-            throw new IllegalArgumentException(error.orElseThrow().description());
+            var failure = error.orElseThrow();
+            throw failure.toException();
         }
         return new EvseIdDin(
                 PhoneCountryCode.of(countryCode), OperatorIdDin.of(operatorId), Ascii.toUpperCase(powerOutletId));
@@ -81,22 +83,53 @@ public record EvseIdDin(PhoneCountryCode countryCode, OperatorIdDin operatorId, 
         }
     }
 
+    /**
+     * Parses a DIN EVSE identifier.
+     *
+     * @param evseId raw EVSE ID
+     * @return parsed DIN EVSE ID
+     * @throws ValidationException with the reason of the failing component when the starred form
+     *     tells it apart, {@link ParseFailureReason#FORMAT} otherwise
+     */
+    public static EvseIdDin parseStrict(String evseId) {
+        var parsed = parse(evseId);
+        if (parsed != null) {
+            return parsed;
+        }
+        var failure = Objects.requireNonNull(EvseParseFailure.din(evseId));
+        throw failure.toException();
+    }
+
+    /**
+     * Parses a DIN EVSE identifier, reporting why it is invalid instead of throwing.
+     *
+     * @param evseId raw EVSE ID
+     * @return the DIN EVSE ID, or the failure {@link #parseStrict(String)} would throw
+     */
+    public static ParseResult<EvseIdDin> tryParse(@Nullable String evseId) {
+        return ParseAttempt.attempt(evseId, EvseIdDin::parseStrict);
+    }
+
     static Optional<EvseValidationError> validate(String countryCode, String operatorId, String powerOutletId) {
         if (countryCode == null || operatorId == null || powerOutletId == null) {
-            return Optional.of(new EvseValidationError(1, "Invalid countryCode for ISO or DIN format"));
+            return Optional.of(new EvseValidationError(
+                    1, "Invalid countryCode for ISO or DIN format", ParseFailureReason.PHONE_COUNTRY_CODE));
         }
         var cc = Ascii.toUpperCase(countryCode);
         var op = Ascii.toUpperCase(operatorId);
         var po = Ascii.toUpperCase(powerOutletId);
 
         if (PhoneCountryCode.parse(cc) == null) {
-            return Optional.of(new EvseValidationError(1, "Invalid countryCode for ISO or DIN format"));
+            return Optional.of(new EvseValidationError(
+                    1, "Invalid countryCode for ISO or DIN format", ParseFailureReason.PHONE_COUNTRY_CODE));
         }
         if (OperatorIdDin.parse(op) == null) {
-            return Optional.of(new EvseValidationError(2, "Invalid operatorId for DIN format"));
+            return Optional.of(
+                    new EvseValidationError(2, "Invalid operatorId for DIN format", ParseFailureReason.OPERATOR_ID));
         }
         if (!POWER_OUTLET.matcher(po).matches()) {
-            return Optional.of(new EvseValidationError(3, "Invalid powerOutletId for DIN format"));
+            return Optional.of(new EvseValidationError(
+                    3, "Invalid powerOutletId for DIN format", ParseFailureReason.POWER_OUTLET_ID));
         }
         return Optional.empty();
     }
