@@ -70,6 +70,30 @@ class EvseIdSpec extends mutable.Specification {
         EvseId("NL*TNM*840*6487") must beNone
       }
 
+      // The first E after the operator is the id type; a power outlet id may itself start with E,
+      // so a doubled E names a different EVSE (#108).
+      val leadingEVectors = Seq(
+        ("IE*EPO*EEP7057*1", "EP7057*1", "IEEPOEEP70571"),
+        ("IE*EPO*EP7057*1", "P7057*1", "IEEPOEP70571"),
+        ("FR*55C*EEFR45360", "EFR45360", "FR55CEEFR45360"),
+        ("FR*55C*EFR45360", "FR45360", "FR55CEFR45360"),
+        ("IEEPOEEP70571", "EP70571", "IEEPOEEP70571"),
+        ("ie*epo*eep7057*1", "EP7057*1", "IEEPOEEP70571")
+      )
+
+      "Keep a power outlet id that starts with E" in
+        foreach(leadingEVectors) { case (raw, powerOutletId, compact) =>
+          EvseIdIso(raw).map(id => (id.powerOutletId, id.toCompactString)) must beSome((powerOutletId, compact))
+          EvseId(raw).collect { case id: EvseIdIso => (id.powerOutletId, id.toCompactString) } must
+            beSome((powerOutletId, compact))
+        }
+
+      "Keep two ids that differ only by a doubled E apart" in {
+        def compact(raw: String) = EvseIdIso(raw).map(_.toCompactString)
+        compact("IE*EPO*EEP7057*1") must_!= compact("IE*EPO*EP7057*1")
+        compact("FR*55C*EEFR45360") must_!= compact("FR*55C*EFR45360")
+      }
+
       "Reject to construct an EvseIdIso directly from valid DIN String" in {
         EvseIdIso("+49*810*000*438") must beNone
       }

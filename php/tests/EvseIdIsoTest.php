@@ -26,6 +26,7 @@ use Juherr\MobilityId\CountryCode;
 use Juherr\MobilityId\EvseId;
 use Juherr\MobilityId\EvseIdIso;
 use Juherr\MobilityId\OperatorIdIso;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class EvseIdIsoTest extends TestCase
@@ -275,5 +276,48 @@ final class EvseIdIsoTest extends TestCase
         $evseIdString = 'DE*AB7*840*6487'; // Missing E prefix
         $evseId = EvseIdIso::opt($evseIdString);
         self::assertNull($evseId);
+    }
+
+    #[DataProvider('provideKeepsAPowerOutletIdStartingWithECases')]
+    public function testKeepsAPowerOutletIdStartingWithE(string $raw, string $powerOutletId, string $compact): void
+    {
+        foreach ([EvseIdIso::of($raw), EvseIdIso::opt($raw), EvseId::of($raw), EvseId::opt($raw)] as $evseId) {
+            self::assertInstanceOf(EvseIdIso::class, $evseId);
+            self::assertSame($powerOutletId, $evseId->powerOutletId);
+            self::assertSame($compact, $evseId->toCompactString());
+        }
+    }
+
+    /**
+     * The first E after the operator is the id type; a power outlet id may itself start with E,
+     * so a doubled E names a different EVSE (#108).
+     *
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function provideKeepsAPowerOutletIdStartingWithECases(): iterable
+    {
+        yield 'doubled E' => ['IE*EPO*EEP7057*1', 'EP7057*1', 'IEEPOEEP70571'];
+
+        yield 'single E' => ['IE*EPO*EP7057*1', 'P7057*1', 'IEEPOEP70571'];
+
+        yield 'doubled E before letters' => ['FR*55C*EEFR45360', 'EFR45360', 'FR55CEEFR45360'];
+
+        yield 'single E before letters' => ['FR*55C*EFR45360', 'FR45360', 'FR55CEFR45360'];
+
+        yield 'compact doubled E' => ['IEEPOEEP70571', 'EP70571', 'IEEPOEEP70571'];
+
+        yield 'lowercase doubled E' => ['ie*epo*eep7057*1', 'EP7057*1', 'IEEPOEEP70571'];
+    }
+
+    public function testKeepsIdsDifferingOnlyByADoubledEApart(): void
+    {
+        self::assertNotSame(
+            EvseIdIso::of('IE*EPO*EEP7057*1')->toCompactString(),
+            EvseIdIso::of('IE*EPO*EP7057*1')->toCompactString()
+        );
+        self::assertNotSame(
+            EvseIdIso::of('FR*55C*EEFR45360')->toCompactString(),
+            EvseIdIso::of('FR*55C*EFR45360')->toCompactString()
+        );
     }
 }

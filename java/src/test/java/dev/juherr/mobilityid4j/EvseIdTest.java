@@ -19,7 +19,10 @@ package dev.juherr.mobilityid4j;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.Objects;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class EvseIdTest {
     @Test
@@ -148,5 +151,37 @@ class EvseIdTest {
     @Test
     void exposesOperatorPartyId() {
         assertThat(EvseIdIso.of("NL", "TNM", "000122045").partyId()).isEqualTo(PartyId.parse("NLTNM"));
+    }
+
+    // The first E after the operator is the id type; a power outlet id may itself start with E,
+    // so a doubled E names a different EVSE (#108).
+    @ParameterizedTest
+    @CsvSource({
+        "IE*EPO*EEP7057*1, EP7057*1, IEEPOEEP70571",
+        "IE*EPO*EP7057*1, P7057*1, IEEPOEP70571",
+        "FR*55C*EEFR45360, EFR45360, FR55CEEFR45360",
+        "FR*55C*EFR45360, FR45360, FR55CEFR45360",
+        "IEEPOEEP70571, EP70571, IEEPOEEP70571",
+        "ie*epo*eep7057*1, EP7057*1, IEEPOEEP70571"
+    })
+    void keepsPowerOutletIdStartingWithE(String raw, String powerOutletId, String compact) {
+        assertThat(EvseIdIso.parse(raw)).isInstanceOfSatisfying(EvseIdIso.class, id -> {
+            assertThat(id.powerOutletId()).isEqualTo(powerOutletId);
+            assertThat(id.toCompactString()).isEqualTo(compact);
+        });
+        assertThat(EvseId.parse(raw)).isInstanceOfSatisfying(EvseIdIso.class, id -> {
+            assertThat(id.powerOutletId()).isEqualTo(powerOutletId);
+            assertThat(id.toCompactString()).isEqualTo(compact);
+        });
+    }
+
+    @Test
+    void keepsIdsDifferingOnlyByDoubledEApart() {
+        assertThat(compact("IE*EPO*EEP7057*1")).isNotEqualTo(compact("IE*EPO*EP7057*1"));
+        assertThat(compact("FR*55C*EEFR45360")).isNotEqualTo(compact("FR*55C*EFR45360"));
+    }
+
+    private static String compact(String raw) {
+        return Objects.requireNonNull(EvseIdIso.parse(raw), raw).toCompactString();
     }
 }

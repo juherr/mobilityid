@@ -92,4 +92,33 @@ describe("EvseId", () => {
   it("exposes DIN constructor", () => {
     expect(EvseIdDin.fromParts("31", "745", "840*6487").toString()).toBe("+31*745*840*6487");
   });
+
+  // The first E after the operator is the id type; a power outlet id may itself start with E,
+  // so a doubled E names a different EVSE (#108).
+  it.each([
+    ["IE*EPO*EEP7057*1", "EP7057*1", "IEEPOEEP70571"],
+    ["IE*EPO*EP7057*1", "P7057*1", "IEEPOEP70571"],
+    ["FR*55C*EEFR45360", "EFR45360", "FR55CEEFR45360"],
+    ["FR*55C*EFR45360", "FR45360", "FR55CEFR45360"],
+    ["IEEPOEEP70571", "EP70571", "IEEPOEEP70571"],
+    ["ie*epo*eep7057*1", "EP7057*1", "IEEPOEEP70571"],
+  ])("keeps the power outlet id of %s whole", (raw, powerOutletId, compact) => {
+    const strict = EvseIdIso.parseStrict(raw);
+    expect([strict.powerOutletId, strict.toCompactString()]).toStrictEqual([
+      powerOutletId,
+      compact,
+    ]);
+    const generic = EvseId.parse(raw);
+    expect(generic).toBeInstanceOf(EvseIdIso);
+    expect([generic?.powerOutletId, (generic as EvseIdIso).toCompactString()]).toStrictEqual([
+      powerOutletId,
+      compact,
+    ]);
+  });
+
+  it("keeps ids that differ only by a doubled E apart", () => {
+    const compact = (raw: string): string => EvseIdIso.parseStrict(raw).toCompactString();
+    expect(compact("IE*EPO*EEP7057*1")).not.toBe(compact("IE*EPO*EP7057*1"));
+    expect(compact("FR*55C*EEFR45360")).not.toBe(compact("FR*55C*EFR45360"));
+  });
 });
