@@ -42,7 +42,8 @@ mirror its test fixtures. Read `ContractId.scala`, `EvseId.scala`, `basicIdentif
 - `ContractId[T <: ContractIdStandard]` has three standards: `ISO` (ISO 15118), `EMI3` and `DIN`
   (DIN SPEC 91286). Each standard has a `ContractIdParser` (regex + check-digit validation) and
   conversions are expressed as `ContractIdConverter[From, To]` type-class instances
-  (`DIN<->EMI3`, `EMI3->ISO`; `ISO<->DIN` are deprecated). Ports model this as one class per
+  (`DIN<->EMI3`, `EMI3->ISO`, `ISO->EMI3` for EMI3-shaped instances only; `ISO<->DIN` are
+  deprecated). Ports model this as one class per
   standard (`ContractIdIso`, `ContractIdEmi3`, `ContractIdDin`) plus explicit conversion methods.
 - `EvseId` has two formats, `EvseIdIso` (country code + operator + power outlet, optional `*`
   separators) and `EvseIdDin` (phone country code + DIN operator). `EvseId(string)` tries ISO then DIN.

@@ -97,7 +97,7 @@ abstract readonly class AbstractContractId implements \Stringable
     }
 
     /**
-     * Converts to ContractIdEmi3. Only applicable if the current ContractId is DIN.
+     * Converts to ContractIdEmi3. Only applicable if the current ContractId is DIN, or ISO with an EMI3-shaped instance.
      *
      * @throws ValidationException
      */
@@ -105,6 +105,18 @@ abstract readonly class AbstractContractId implements \Stringable
     {
         if ($this instanceof ContractIdDin) {
             return ContractIdEmi3::ofParts($this->countryCode, $this->providerId, 'C0' . $this->instanceValue . $this->checkDigit);
+        }
+        if ($this instanceof ContractIdIso) {
+            // An ISO instance is already 9 uppercase alphanumerics, so a leading C makes it EMI3-shaped.
+            if (! str_starts_with($this->instanceValue, 'C')) {
+                throw new ValidationException(
+                    "{$this->toString()} cannot be converted to EMI3 format",
+                    ParseFailureReason::Unconvertible
+                );
+            }
+
+            // ISO and EMI3 share the ISO check digit over the same payload, so it is kept as is.
+            return ContractIdEmi3::ofParts($this->countryCode, $this->providerId, $this->instanceValue, $this->checkDigit);
         }
 
         throw new ValidationException(

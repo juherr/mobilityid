@@ -160,4 +160,10 @@ final class ContractIdEmi3Test extends TestCase
         $isoContractId = $emi3ContractId->convertToIso();
         self::assertSame('NL-TNM-C00122045-K', (string) $isoContractId);
     }
+
+    public function testRoundTripsThroughIso(): void
+    {
+        $emi3ContractId = ContractIdEmi3::of('NL-TNM-C00122045-K');
+        self::assertEquals($emi3ContractId, $emi3ContractId->convertToIso()->convertToEmi3());
+    }
 }

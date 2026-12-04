@@ -23,10 +23,12 @@ declare(strict_types=1);
 namespace Juherr\MobilityId\Tests;
 
 use Juherr\MobilityId\ContractIdDin;
+use Juherr\MobilityId\ContractIdEmi3;
 use Juherr\MobilityId\ContractIdIso;
 use Juherr\MobilityId\CountryCode;
 use Juherr\MobilityId\PartyId;
 use Juherr\MobilityId\ProviderId;
+use Juherr\MobilityId\ValidationException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -152,13 +154,12 @@ final class ContractIdIsoTest extends TestCase
         self::assertSame('NL-TNM-012204-5', (string) $dinContractId);
     }
 
-    public function testConvertToEmi3FromIso(): void
+    public function testConvertToEmi3FromEmi3ShapedIsoKeepsItsCheckDigit(): void
     {
-        // ISO cannot directly convert to EMI3, it needs to go via DIN
-        $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessageMatches('/Conversion from Juherr\\\MobilityId\\\ContractIdIso to ContractIdEmi3 is not supported./');
-        $isoContractId = ContractIdIso::ofParts(CountryCode::of('NL'), ProviderId::of('TNM'), '000122045', 'U');
-        $isoContractId->convertToEmi3();
+        $isoContractId = ContractIdIso::of('NL-TNM-C00122045-K');
+        $emi3ContractId = $isoContractId->convertToEmi3();
+        self::assertEquals(ContractIdEmi3::of('NL-TNM-C00122045-K'), $emi3ContractId);
+        self::assertSame('K', $emi3ContractId->checkDigit);
     }
 
     public function testConvertToIsoFromDin(): void
@@ -168,10 +169,10 @@ final class ContractIdIsoTest extends TestCase
         self::assertSame('NL-TNM-000122045-U', (string) $isoContractId);
     }
 
-    public function testConversionToEmi3NotSupportedFromIso(): void
+    public function testConvertToEmi3RejectsNonEmi3IsoInstance(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessageMatches('/Conversion from Juherr\\\MobilityId\\\ContractIdIso to ContractIdEmi3 is not supported./');
+        $this->expectException(ValidationException::class);
+        $this->expectExceptionMessageMatches('/^NL-TNM-000122045-U cannot be converted to EMI3 format$/');
         $isoContractId = ContractIdIso::ofParts(CountryCode::of('NL'), ProviderId::of('TNM'), '000122045', 'U');
         $isoContractId->convertToEmi3();
     }
