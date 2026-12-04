@@ -12,7 +12,7 @@ same test fixtures, written for TypeScript.
 
 ## Tooling
 
-- Node.js: 24 LTS primary target (CI also checks 22 and 25); `engines.node >= 22`
+- Node.js: 24 LTS primary target (CI also checks 22 and 26); `engines.node >= 22`
 - Package manager: Bun, via `vp install` (`packageManager` pins the version the toolchain runs,
   `engines.bun` is the minimum a consumer needs)
 - Unified toolchain: Vite+ (`vp`): `vp check` runs the formatter, Oxlint (type-aware) and the
