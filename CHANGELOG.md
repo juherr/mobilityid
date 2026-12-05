@@ -163,9 +163,10 @@ which requires a dated section for the version below and a matching file in
 ### Changed
 
 - **Breaking (all ports):** contract ids (ISO, EMI3 and DIN) are parsed under the `CONSISTENT`
-  separator policy by default, as OCHP and Hubject require: the separators are all present or
-  all absent, so a mixed form such as `NL-TNMC00122045K` or DIN `NL*TNM-122045*0` is now
-  rejected with the `format` reason. This covers every entry point that takes no policy,
+  separator policy by default: the separators are all present or all absent, as OCHP and
+  Hubject require for EMAIDs, so a mixed form such as `NL-TNMC00122045K` is now rejected with
+  the `format` reason. DIN ids follow the same parsing policy (`NL*TNM-122045*0` is rejected),
+  a choice of this library for a uniform API rather than a rule of DIN SPEC 91286. This covers every entry point that takes no policy,
   helpers and Scala interpolators included. Pass the `LENIENT` policy to accept mixed
   placement again. In Go, `SeparatorPolicyConsistent` is the zero value (#127).
 - **Scala, Java, PHP:** an ISO contract id whose instance is EMI3-shaped (starts with `C`)

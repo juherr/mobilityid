@@ -169,7 +169,8 @@ input that passes it can still fail later (`NL-TNM-C00122045-X` fails with `chec
 
 The policy applies to DIN contract ids too, whose separator is `*` or `-`: `CONSISTENT` wants
 one of them at every position (`NL*TNM*122045*0`, `NL-TNM-122045-0`) or none, and refuses
-`NL*TNM-122045*0`. EVSE ids have no policy: no protocol requires their `*` separators to be
+`NL*TNM-122045*0`. For DIN this is a parsing policy of this library, chosen so that every
+standard behaves the same, not a requirement of DIN SPEC 91286: no source found states one. Pass `LENIENT` to accept mixed DIN separators. EVSE ids have no policy: no protocol requires their `*` separators to be
 consistent, and the power outlet id may itself contain `*`.
 
 | Port | Parse under another policy (here `LENIENT`) |
