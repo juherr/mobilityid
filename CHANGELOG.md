@@ -15,7 +15,9 @@ which requires a dated section for the version below and a matching file in
 - **Release:** Go joins the common `Release` workflow: a `Preflight Go` job runs the Go gates
   (`go mod tidy -diff`, lint, vet, race tests, govulncheck and the retraction proof) before any
   registry is touched, and the workflow creates the signed `go/vX.Y.Z` tag on the very commit it
-  tags `vX.Y.Z`. The tag-triggered `Release Go` workflow is removed. `CONTRIBUTING.md` gains
+  tags `vX.Y.Z` (with 0.2.0, also the retract-only `go/v1.1.1`); a tag that already exists is
+  accepted only when it is signed and on that commit. The tag-triggered `Release Go` workflow is
+  removed. `CONTRIBUTING.md` gains
   an external verification runbook (clean consumers for the five implementations).
 - **Scala:** quality gates: Scalafmt (`.scalafmt.conf`), Scalafix (`OrganizeImports`,
   `RemoveUnused`), fatal compiler warnings on both Scala versions, license headers on test

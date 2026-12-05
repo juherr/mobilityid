@@ -198,7 +198,9 @@ workspace-only version.
    `php/` split to the Packagist mirror as `vX.Y.Z`. It then waits until Maven Central resolves
    the Java and Scala artifacts and creates the signed `vX.Y.Z` and `go/vX.Y.Z` tags on the
    released commit (`go/` is the module subdirectory, so `go/vX.Y.Z` is what the Go toolchain
-   maps to version `vX.Y.Z` of `mobilityid.juherr.dev/go`) and the GitHub Release. A failing
+   maps to version `vX.Y.Z` of `mobilityid.juherr.dev/go`; for `0.2.0` also the retract-only
+   `go/v1.1.1`, see below) with `scripts/create-release-tags.sh`, which accepts a tag that already
+   exists only when it is signed and points at the released commit, then the GitHub Release. A failing
    preflight, including a missing secret, leaves every registry untouched.
 3. Re-run a failed run with `gh run rerun <run-id> --failed` rather than dispatching again, so the
    tag still points at the commit that produced the published artifacts. The Maven Central jobs
@@ -232,12 +234,11 @@ resolving to the phantom `v1.1.0`. `go/go.mod` therefore retracts `v0.1.0` and
 first common release) and `go list -m -versions` hides the retracted ones
 (`go/scripts/tests/retract.test.sh` proves this against a file-based proxy).
 
-The tag is a one-off, created by hand right after the `0.2.0` release, on the released commit:
+The tag is a one-off: the `Release` workflow creates it with the `0.2.0` release only
+(`scripts/create-release-tags.sh`), signed, on the released commit next to `v0.2.0` and
+`go/v0.2.0`. Check the result once the release is out:
 
 ```sh
-git fetch origin --tags
-git tag --sign --message "mobilityid-go 1.1.1 (retract-only)" go/v1.1.1 "$(git rev-list -n 1 v0.2.0)"
-git push origin refs/tags/go/v1.1.1
 GOFLAGS=-mod=mod go list -m -versions mobilityid.juherr.dev/go          # expected: v0.2.0 only
 GOFLAGS=-mod=mod go list -m mobilityid.juherr.dev/go@latest             # expected: v0.2.0
 ```
