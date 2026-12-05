@@ -189,6 +189,48 @@ describe("tryParse", () => {
     }
   });
 
+  // The vectors of `trailing-newline.test.ts`: a valid identifier followed by "\n" (#131).
+  it("names the part a trailing newline ends", () => {
+    const { DIN, EMI3, ISO } = ContractIdStandards;
+    const { LENIENT } = SeparatorPolicies;
+    const cases: ReadonlyArray<readonly [ParseResult<unknown>, ParseFailureReason]> = [
+      [CountryCode.tryParse("NL\n"), "country-code"],
+      [PhoneCountryCode.tryParse("+49\n"), "phone-country-code"],
+      [ProviderId.tryParse("TNM\n"), "provider-id"],
+      [OperatorIdIso.tryParse("TNM\n"), "operator-id"],
+      [OperatorIdDin.tryParse("810\n"), "operator-id"],
+      [PartyId.tryParse("NL-TNM\n"), "format"],
+      // A contract id is rejected by its format before its separators are checked.
+      [ContractId.tryParse(ISO, "NL-TNM-000122045-U\n"), "format"],
+      [ContractId.tryParse(ISO, "NL-TNM-000122045-U\n", LENIENT), "format"],
+      [ContractId.tryParse(EMI3, "NL-TNM-C00122045-K\n"), "format"],
+      [ContractId.tryParse(EMI3, "NL-TNM-C00122045-K\n", LENIENT), "format"],
+      [ContractId.tryParse(DIN, "NL-TNM-012204-5\n"), "format"],
+      [ContractId.tryParse(DIN, "NL-TNM-012204-5\n", LENIENT), "format"],
+      [EvseIdIso.tryParse("NL*TNM*E840\n"), "power-outlet-id"],
+      [EvseIdDin.tryParse("+49*810*000\n"), "power-outlet-id"],
+      [EvseId.tryParse("NL*TNM*E840\n"), "power-outlet-id"],
+      [EvseId.tryParse("+49*810*000\n"), "power-outlet-id"],
+      // A newline ending an overlong digit run is not a digit run: the segment is named.
+      [EvseIdDin.tryParse("+4981\n*810*000"), "phone-country-code"],
+      [EvseIdDin.tryParse("+49*8100001\n*000"), "operator-id"],
+    ];
+
+    for (const [result, reason] of cases) {
+      expect(expectReason(result)).toBe(reason);
+    }
+    expect(thrownBy(() => ContractId.fromParts(ISO, "NL", "TNM", "000122045\n")).reason).toBe(
+      "instance",
+    );
+    expect(thrownBy(() => ContractId.fromParts(ISO, "NL", "TNM", "000122045", "U\n")).reason).toBe(
+      "check-digit",
+    );
+    expect(thrownBy(() => EvseId.fromParts("NL", "TNM", "840\n")).reason).toBe("power-outlet-id");
+    expect(thrownBy(() => EvseId.fromParts("+49", "810", "000\n")).reason).toBe("power-outlet-id");
+    expect(thrownBy(() => checkDigitIso("NLTNM00012204\n")).reason).toBe("format");
+    expect(thrownBy(() => checkDigitDin("NLTNM01220\n")).reason).toBe("format");
+  });
+
   it("gives the reason of the failed part to the strict factories", () => {
     expect(
       thrownBy(() => ContractId.fromParts(ContractIdStandards.ISO, "NL", "T|M", "000122045"))
