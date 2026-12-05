@@ -45,6 +45,8 @@ from `php/`.
 
 - PHPStan level 10 + strict rules is a hard gate on `src/` and `tests/`: full native types, no
   `mixed` leaks, `preg_match(...) === 1` rather than truthiness, no ignore entries.
+- End every anchored validation pattern with `$/D`: a bare `$` also matches before a final
+  `"\n"`, which the other ports reject. `tests/TrailingNewlineTest.php` holds the shared vectors.
 - Rector dry run is a hard gate: if Rector wants to change a file, apply it (or skip the rule in
   `rector.php` with a comment explaining why, as done for the two PHPUnit rules).
 - Mirror the Scala shape: strict factories throw `ValidationException` (an

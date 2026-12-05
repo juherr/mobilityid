@@ -24,7 +24,7 @@ namespace Juherr\MobilityId;
 
 final readonly class OperatorIdIso implements \Stringable
 {
-    private const string REGEX = '/^([A-Za-z0-9]{3})$/';
+    private const string REGEX = '/^([A-Za-z0-9]{3})$/D';
 
     private function __construct(
         public string $id

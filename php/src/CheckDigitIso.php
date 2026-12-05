@@ -71,7 +71,7 @@ final class CheckDigitIso
         }
 
         // Check for ASCII uppercase letters and digits
-        if (preg_match('/^[A-Z0-9]+$/', $code) !== 1) {
+        if (preg_match('/^[A-Z0-9]+$/D', $code) !== 1) {
             throw new ValidationException(
                 "Code must consist of uppercase ASCII letters and digits. (Was: {$code})"
             );

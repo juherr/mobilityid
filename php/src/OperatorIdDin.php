@@ -37,7 +37,7 @@ final readonly class OperatorIdDin implements \Stringable
 
     public static function isValid(string $id): bool
     {
-        return preg_match('/^' . self::REGEX . '$/', $id) === 1; // Anchors added for validation
+        return preg_match('/^' . self::REGEX . '$/D', $id) === 1; // Anchors added for validation
     }
 
     public static function of(string $id): self

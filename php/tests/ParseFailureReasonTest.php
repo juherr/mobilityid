@@ -98,6 +98,7 @@ final class ParseFailureReasonTest extends TestCase
     #[DataProvider('provideEvseDinCases')]
     #[DataProvider('provideEvseCases')]
     #[DataProvider('provideFromPartsCases')]
+    #[DataProvider('provideTrailingNewlineCases')]
     public function testReason(\Closure $call, ParseFailureReason $reason, ?string $message = null): void
     {
         try {
@@ -366,5 +367,80 @@ final class ParseFailureReasonTest extends TestCase
             static fn (): AbstractEvseId => EvseId::ofParts('+49', '810', '84A'),
             ParseFailureReason::PowerOutletId,
         ];
+    }
+
+    /**
+     * A valid identifier followed by "\n": the vectors of `TrailingNewlineTest`, through the strict
+     * factories. A contract id is rejected by its format before its separators are checked.
+     *
+     * @return iterable<string, array{\Closure(): mixed, ParseFailureReason, 2?: string}>
+     */
+    public static function provideTrailingNewlineCases(): iterable
+    {
+        yield 'trailing newline CountryCode' => [static fn (): CountryCode => CountryCode::of("NL\n"), ParseFailureReason::CountryCode];
+
+        yield 'trailing newline PhoneCountryCode' => [static fn (): PhoneCountryCode => PhoneCountryCode::of("+49\n"), ParseFailureReason::PhoneCountryCode];
+
+        yield 'trailing newline ProviderId' => [static fn (): ProviderId => ProviderId::of("TNM\n"), ParseFailureReason::ProviderId];
+
+        yield 'trailing newline OperatorIdIso' => [static fn (): OperatorIdIso => OperatorIdIso::of("TNM\n"), ParseFailureReason::OperatorId];
+
+        yield 'trailing newline OperatorIdDin' => [static fn (): OperatorIdDin => OperatorIdDin::of("810\n"), ParseFailureReason::OperatorId];
+
+        foreach (SeparatorPolicy::cases() as $policy) {
+            yield "trailing newline ISO, {$policy->value}" => [
+                static fn (): ContractIdIso => ContractIdIso::of("NL-TNM-000122045-U\n", $policy),
+                ParseFailureReason::Format,
+                "'NL-TNM-000122045-U\n' is not a valid Contract Id for ISO 15118-1",
+            ];
+
+            yield "trailing newline EMI3, {$policy->value}" => [
+                static fn (): ContractIdEmi3 => ContractIdEmi3::of("NL-TNM-C00122045-K\n", $policy),
+                ParseFailureReason::Format,
+                "'NL-TNM-C00122045-K\n' is not a valid Contract Id for EMI3",
+            ];
+
+            yield "trailing newline DIN, {$policy->value}" => [
+                static fn (): ContractIdDin => ContractIdDin::of("NL-TNM-012204-5\n", $policy),
+                ParseFailureReason::Format,
+                "'NL-TNM-012204-5\n' is not a valid Contract Id for DIN SPEC 91286",
+            ];
+        }
+
+        yield 'trailing newline ISO fromParts instance' => [
+            static fn (): ContractIdIso => ContractIdIso::ofParts(CountryCode::of('NL'), ProviderId::of('TNM'), "000122045\n"),
+            ParseFailureReason::Instance,
+        ];
+
+        yield 'trailing newline ISO fromParts check digit' => [
+            static fn (): ContractIdIso => ContractIdIso::ofParts(CountryCode::of('NL'), ProviderId::of('TNM'), '000122045', "U\n"),
+            ParseFailureReason::CheckDigit,
+        ];
+
+        yield 'trailing newline EvseIdIso' => [static fn (): EvseIdIso => EvseIdIso::of("NL*TNM*E840\n"), ParseFailureReason::PowerOutletId];
+
+        yield 'trailing newline EvseIdDin' => [static fn (): EvseIdDin => EvseIdDin::of("+49*810*000\n"), ParseFailureReason::PowerOutletId];
+
+        yield 'trailing newline EvseId, ISO shape' => [static fn (): AbstractEvseId => EvseId::of("NL*TNM*E840\n"), ParseFailureReason::PowerOutletId];
+
+        yield 'trailing newline EvseId, DIN shape' => [static fn (): AbstractEvseId => EvseId::of("+49*810*000\n"), ParseFailureReason::PowerOutletId];
+
+        yield 'trailing newline EvseId fromParts, ISO outlet' => [static fn (): AbstractEvseId => EvseId::ofParts('NL', 'TNM', "840\n"), ParseFailureReason::PowerOutletId];
+
+        yield 'trailing newline EvseId fromParts, DIN outlet' => [static fn (): AbstractEvseId => EvseId::ofParts('+49', '810', "000\n"), ParseFailureReason::PowerOutletId];
+
+        // A newline ending an overlong digit run is not a digit run: the segment is named.
+        yield 'trailing newline EvseIdDin country segment' => [static fn (): EvseIdDin => EvseIdDin::of("+4981\n*810*000"), ParseFailureReason::PhoneCountryCode];
+
+        yield 'trailing newline EvseIdDin operator segment' => [static fn (): EvseIdDin => EvseIdDin::of("+49*8100001\n*000"), ParseFailureReason::OperatorId];
+
+        // The decoder would reject the newline too; the message shows the character check did.
+        yield 'trailing newline checkDigitIso' => [
+            static fn (): string => CheckDigitIso::calculate("NLTNM00012204\n"),
+            ParseFailureReason::Format,
+            "Code must consist of uppercase ASCII letters and digits. (Was: NLTNM00012204\n)",
+        ];
+
+        yield 'trailing newline checkDigitDin' => [static fn (): string => CheckDigitDin::calculate("NLTNM01220\n"), ParseFailureReason::Format];
     }
 }

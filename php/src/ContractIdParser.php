@@ -100,7 +100,7 @@ final class ContractIdParser
                . self::ISO_INSTANCE_REGEX
                . '(?:(?:-?)'
                . self::CHECK_DIGIT_REGEX
-               . ')?$/';
+               . ')?$/D';
     }
 
     public static function getEmi3FullRegex(): string
@@ -113,7 +113,7 @@ final class ContractIdParser
                . self::EMI3_INSTANCE_REGEX
                . '(?:(?:-?)'
                . self::CHECK_DIGIT_REGEX
-               . ')?$/';
+               . ')?$/D';
     }
 
     public static function getDinFullRegex(): string
@@ -126,7 +126,7 @@ final class ContractIdParser
                . self::DIN_INSTANCE_REGEX
                . '(?:(?:[*-]?)'
                . self::CHECK_DIGIT_REGEX
-               . ')?$/';
+               . ')?$/D';
     }
 
     public static function computeIsoCheckDigit(string $input): string
@@ -162,7 +162,7 @@ final class ContractIdParser
      */
     private static function assertInstance(string $instanceValue, string $instanceRegex, string $standardName): void
     {
-        if (preg_match('/^' . $instanceRegex . '$/', $instanceValue) !== 1) {
+        if (preg_match('/^' . $instanceRegex . '$/D', $instanceValue) !== 1) {
             throw new ValidationException(
                 "{$instanceValue} is not a valid instance value for {$standardName} format",
                 ParseFailureReason::Instance
