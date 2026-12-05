@@ -157,8 +157,9 @@ To send an id in a protocol that wants a given form, render it rather than forwa
 | compact, with check digit (15) | `toCompactString` | `ToCompactString()` | `toCompactString()` |
 | compact, without check digit (14) | `toCompactStringWithoutCheckDigit` | `ToCompactStringWithoutCheckDigit()` | `toCompactStringWithoutCheckDigit()` |
 
-Every parser applies a separator policy, `CONSISTENT` by default. A rejected input fails with
-the `format` reason, before the components and the check digit are validated:
+Every parser applies a separator policy, `CONSISTENT` by default. The policy is checked before
+the components and the check digit, and an input it rejects fails with the `format` reason; an
+input that passes it can still fail later (`NL-TNM-C00122045-X` fails with `check-digit`):
 
 | Policy | Accepts | Rejects |
 |---|---|---|
