@@ -254,7 +254,8 @@ outside this repository, no local repositories or caches configured), then tick 
 the release issue:
 
 - **Tags:** `git rev-list -n 1 vX.Y.Z` and `git rev-list -n 1 go/vX.Y.Z` print the same commit;
-  `git tag --verify vX.Y.Z` succeeds.
+  `git tag --verify vX.Y.Z` and `git tag --verify go/vX.Y.Z` succeed (for `0.2.0`, the same
+  holds for `go/v1.1.1`).
 - **Scala:** `scripts/check-central-release.sh X.Y.Z --no-module mobilityid_2.13 mobilityid_3
   mobilityid-interpolators_2.13 mobilityid-interpolators_3` reports every payload visible; an sbt
   project with `libraryDependencies += "dev.juherr.mobilityid" %% "mobilityid" % "X.Y.Z"`
