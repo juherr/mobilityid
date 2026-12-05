@@ -97,7 +97,7 @@ jobs:
         uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
 
       - name: Setup JDK 21
-        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: "25"
@@ -200,13 +200,13 @@ jobs:
       # The Maven Central credentials and signing inputs shared with Scala are asserted by
       # Preflight Java, which every release job also waits for.
       - name: Setup JDK 25
-        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: "25"
 
       - name: Setup sbt
-        uses: sbt/setup-sbt@67d461eba2c4753196c230e02da850757ba4775e # v1
+        uses: sbt/setup-sbt@20cf087132cf939c160f0e53f87ba33634003e3e # v1
 
       - name: Verify project (gates on every Scala version, release guard wiring, consumer smoke)
         run: scripts/verify.sh
@@ -238,7 +238,7 @@ jobs:
         uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
 
       - name: Setup JDK 21
-        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: "25"
@@ -285,7 +285,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node 24
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "26"
           registry-url: "https://registry.npmjs.org"
@@ -401,7 +401,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup JDK 25 and import the signing key
-        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: "25"
@@ -410,7 +410,7 @@ jobs:
           gpg-passphrase: PGP_PASSPHRASE
 
       - name: Setup sbt
-        uses: sbt/setup-sbt@67d461eba2c4753196c230e02da850757ba4775e # v1
+        uses: sbt/setup-sbt@20cf087132cf939c160f0e53f87ba33634003e3e # v1
 
       - name: Publish to Maven Central
         shell: bash
@@ -456,7 +456,7 @@ jobs:
           persist-credentials: false
 
       - name: Import signing key
-        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: "25"
