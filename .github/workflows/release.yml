@@ -54,18 +54,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # The root tag and the Go module tag (`go/` is the module subdirectory) must both point
-          # at the released commit.
-          for tag in "v${RELEASE_VERSION}" "go/v${RELEASE_VERSION}"; do
-            remote_tag=$(git ls-remote --tags origin "refs/tags/${tag}^{}" | awk '{print $1}')
-            if [[ -z "${remote_tag}" ]]; then
-              remote_tag=$(git ls-remote --tags origin "refs/tags/${tag}" | awk '{print $1}')
-            fi
-            if [[ -n "${remote_tag}" && "${remote_tag}" != "${GITHUB_SHA}" ]]; then
-              echo "Tag ${tag} already points to ${remote_tag}, not ${GITHUB_SHA}." >&2
-              exit 1
-            fi
-          done
+          # `vX.Y.Z`, `go/vX.Y.Z` (`go/` is the module subdirectory) and, for 0.2.0 only, the
+          # retract-only `go/v1.1.1`: absent, or already on the released commit.
+          scripts/check-release-tags.sh origin "${RELEASE_VERSION}" "${GITHUB_SHA}"
 
   preflight-java:
     name: Preflight Java

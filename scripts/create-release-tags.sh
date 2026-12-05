@@ -47,6 +47,7 @@ ensure_tag() {
   fi
 }
 
+# scripts/check-release-tags.sh checks the same list in the `validate` job, before publication.
 ensure_tag "v${version}" "mobilityid ${version}"
 ensure_tag "go/v${version}" "mobilityid ${version}"
 if [[ "${version}" == "0.2.0" ]]; then

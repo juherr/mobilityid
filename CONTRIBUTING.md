@@ -182,7 +182,9 @@ workspace-only version.
    and adds `.github/release-notes/X.Y.Z.md`.
 2. Dispatch `Release` from `main` with `version = X.Y.Z`. It validates the version with
    `scripts/validate-release-version.sh` (strict SemVer, no `v`, no build metadata, no
-   SNAPSHOT: the same rules for Maven Central, npm and the git tag), then runs the preflights:
+   SNAPSHOT: the same rules for Maven Central, npm and the git tag) and refuses a release tag
+   that already points at another commit (`scripts/check-release-tags.sh`: `vX.Y.Z`,
+   `go/vX.Y.Z`, and `go/v1.1.1` for `0.2.0`), then runs the preflights:
    Java (`java/scripts/verify.sh`, also asserting the Maven Central credentials are present),
    TypeScript (`ts/scripts/verify-package.sh`: build, `npm pack`, tarball content, publint,
    throw-away consumer; the tarball is uploaded as an artifact), PHP (`composer check`, also
