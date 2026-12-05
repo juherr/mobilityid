@@ -49,6 +49,10 @@ entry points.
   (country code, lengths, check digits).
 - **Canonical rendering.** `String()` (`fmt.Stringer`) is the canonical form
   (`NL-TNM-000122045-U`, `NL*TNM*E840*6487`); `ToCompactString()` drops the separators.
+  `NewContractID` parses under `SeparatorPolicyConsistent`, the zero value of `SeparatorPolicy`:
+  the hyphens are all present or all absent. `NewContractIDWithSeparatorPolicy` takes another
+  policy (`SeparatorPolicyLenient`, `SeparatorPolicyCompact`) as a separate function, so
+  `NewContractID` keeps its function type (see the root `README.md`, EMAID notes).
   Accessors expose the components (`CountryCode()`, `ProviderID()`, `InstanceValue()`,
   `CheckDigit()`, `PartyID()`).
 - **Typed errors.** Every failure wraps one of the exported sentinels (`ErrInvalidCountryCode`,

@@ -377,6 +377,21 @@ the failing component is certain, otherwise the reason is `Format`: a full EVSE 
 (`FR*DEMO*E1` is `operator-id`, `NL*TNM*840*6487` is `id-type`), and `EvseId.tryParse` reports the reason of the format
 the input looks like (a leading letter is ISO, a leading `+` or digit is DIN).
 
+#### Separator policy ####
+
+`ContractId[T](s)`, `tryParse[T](s)`, `opt[T](s)` and the interpolators parse under `SeparatorPolicy.Consistent`: the
+hyphens are all present or all absent, and a mixed form fails with the `Format` reason before the components and the
+check digit are validated. Their overloads taking a `SeparatorPolicy` accept `Lenient` (each hyphen optional on its
+own) or `Compact` (no hyphen); see the root `README.md`, EMAID notes:
+
+``` scala
+scala> ContractId.tryParse[EMI3]("NL-TNMC00122045K").fold(_.reason.code, _.toString)
+res8: String = format
+
+scala> ContractId.tryParse[EMI3]("NL-TNMC00122045K", SeparatorPolicy.Lenient).fold(_.reason.code, _.toString)
+res9: String = NL-TNM-C00122045-K
+```
+
 #### Interpolators module ####
 
 Can be imported with this dependency

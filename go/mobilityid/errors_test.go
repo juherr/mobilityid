@@ -208,6 +208,18 @@ func TestSentinelErrors(t *testing.T) {
 			want:  []error{ErrInvalidContractID, ErrUnsupportedStandard},
 			input: "unsupported",
 		},
+		{
+			name:  "contract id separator policy",
+			err:   errOf(NewContractIDWithSeparatorPolicy("NL-TNMC00122045K", ContractIDStandardISO, SeparatorPolicyConsistent)),
+			want:  []error{ErrInvalidContractID},
+			input: "NL-TNMC00122045K",
+		},
+		{
+			name:  "unknown separator policy",
+			err:   errOf(NewContractIDWithSeparatorPolicy("NLTNMC00122045K", ContractIDStandardISO, SeparatorPolicy(42))),
+			want:  []error{ErrInvalidContractID},
+			input: "NLTNMC00122045K",
+		},
 	}
 
 	for _, tt := range tests {

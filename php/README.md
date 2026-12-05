@@ -60,6 +60,9 @@ fixtures, written for PHP 8.4+.
   `ValidationException`, a subclass of `InvalidArgumentException`, so existing
   `catch (\InvalidArgumentException)` blocks keep working; forgiving parsers (`opt(...)`,
   `parse(...)`) return `?T`.
+- `ContractIdIso`, `ContractIdEmi3` and `ContractIdDin` take an optional `SeparatorPolicy` on
+  `of()` and `opt()` (`Consistent` by default, `Lenient`, `Compact`); see the root `README.md`,
+  EMAID notes.
 - `ValidationException::$reason` is a `ParseFailureReason` backed enum whose values are the
   stable codes shared by every port (`format`, `country-code`, `phone-country-code`,
   `provider-id`, `operator-id`, `id-type`, `power-outlet-id`, `instance`, `check-digit`,

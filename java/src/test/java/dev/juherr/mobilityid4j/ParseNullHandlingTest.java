@@ -63,6 +63,8 @@ class ParseNullHandlingTest {
                         ContractId.tryParse(ContractIdStandard.ISO, null),
                         ContractId.tryParse(ContractIdStandard.DIN, null),
                         ContractId.tryParse(ContractIdStandard.EMI3, null),
+                        ContractId.tryParse(ContractIdStandard.ISO, null, SeparatorPolicy.CONSISTENT),
+                        ContractId.tryParse(ContractIdStandard.DIN, null, SeparatorPolicy.COMPACT),
                         EvseIdIso.tryParse(null),
                         EvseIdDin.tryParse(null),
                         EvseId.tryParse(null)))

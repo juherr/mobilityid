@@ -35,10 +35,18 @@ final readonly class ContractIdDin extends AbstractContractId implements Din
         parent::__construct($countryCode, $providerId, $instanceValue, $checkDigit);
     }
 
-    public static function of(string $contractIdString): self
+    /**
+     * Parses `$contractIdString`, then rejects its separators with `ParseFailureReason::Format`
+     * when they break `$policy` (default `SeparatorPolicy::Consistent`).
+     *
+     * @throws ValidationException
+     */
+    public static function of(string $contractIdString, SeparatorPolicy $policy = SeparatorPolicy::Consistent): self
     {
         $regex = ContractIdParser::getDinFullRegex();
         if (preg_match($regex, $contractIdString, $matches) === 1) {
+            ContractIdParser::assertSeparatorPolicy($contractIdString, isset($matches[4]), $policy, 'DIN SPEC 91286');
+
             return self::ofParts(CountryCode::of($matches[1]), ProviderId::of($matches[2]), $matches[3], $matches[4] ?? null);
         }
 
@@ -67,10 +75,10 @@ final readonly class ContractIdDin extends AbstractContractId implements Din
         return new self($countryCode, $providerId, $instanceValue, $computedCheckDigit);
     }
 
-    public static function opt(string $contractIdString): ?self
+    public static function opt(string $contractIdString, SeparatorPolicy $policy = SeparatorPolicy::Consistent): ?self
     {
         try {
-            return self::of($contractIdString);
+            return self::of($contractIdString, $policy);
         } catch (\InvalidArgumentException) {
             return null;
         }

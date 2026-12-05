@@ -22,6 +22,7 @@ import { CountryCode } from "./country-code.js";
 import { type ParseResult, ValidationError, attempt, valueOrNull } from "./parse-result.js";
 import { PartyId } from "./party-id.js";
 import { ProviderId } from "./provider-id.js";
+import { SeparatorPolicies, type SeparatorPolicy, separatorRule } from "./separator-policy.js";
 
 type Parser = Readonly<{
   instanceRegex: RegExp;
@@ -106,19 +107,42 @@ export class ContractId {
     return new ContractId(standard, cc, provider, normalizedInstance, computed);
   }
 
-  public static tryParse(standard: ContractIdStandard, raw: string): ParseResult<ContractId> {
-    return attempt(() => ContractId.parseStrict(standard, raw));
+  public static tryParse(
+    standard: ContractIdStandard,
+    raw: string,
+    policy: SeparatorPolicy = SeparatorPolicies.CONSISTENT,
+  ): ParseResult<ContractId> {
+    return attempt(() => ContractId.parseStrict(standard, raw, policy));
   }
 
-  public static parse(standard: ContractIdStandard, raw: string): ContractId | null {
-    return valueOrNull(ContractId.tryParse(standard, raw));
+  public static parse(
+    standard: ContractIdStandard,
+    raw: string,
+    policy: SeparatorPolicy = SeparatorPolicies.CONSISTENT,
+  ): ContractId | null {
+    return valueOrNull(ContractId.tryParse(standard, raw, policy));
   }
 
-  public static parseStrict(standard: ContractIdStandard, raw: string): ContractId {
+  /**
+   * Parses `raw` under `standard`, then rejects its separators with the `format` reason when they
+   * break `policy` (default `CONSISTENT`). An unknown policy throws a plain `TypeError` before any
+   * parsing.
+   */
+  public static parseStrict(
+    standard: ContractIdStandard,
+    raw: string,
+    policy: SeparatorPolicy = SeparatorPolicies.CONSISTENT,
+  ): ContractId {
+    const followsPolicy = separatorRule(policy);
     const parser = parsers[standard];
     const match = parser.fullRegex.exec(raw);
     if (!match || match[1] === undefined || match[2] === undefined || match[3] === undefined) {
       throw new ValidationError(`${raw} is not a valid Contract Id for ${parser.name}`);
+    }
+    if (!followsPolicy(raw, match[4] === undefined ? 2 : 3)) {
+      throw new ValidationError(
+        `${raw} does not follow the ${policy} separator policy for ${parser.name}`,
+      );
     }
 
     const [, country, provider, instance, check] = match;

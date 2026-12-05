@@ -23,6 +23,14 @@ which requires a dated section for the version below and a matching file in
   wiring proof, consumer smoke from an isolated repository), then `Release Scala` stages both
   Scala versions with `publishSigned` and releases the bundle with `sonaRelease`, idempotently.
 
+- **All ports:** a separator policy for contract id parsing (ISO, EMI3 and DIN): `CONSISTENT`
+  (the default, see Changed), `LENIENT` (each separator optional on its own, the previous
+  behaviour) and `COMPACT` (no separator). A rejected input fails with the `format` reason.
+  Scala `ContractId[T](s, SeparatorPolicy.Lenient)` and the matching `tryParse`/`opt`
+  overloads, Java `parseStrict`/`parse`/`tryParse(standard, raw, SeparatorPolicy)`, Go
+  `NewContractIDWithSeparatorPolicy`, PHP `of()`/`opt()` with a `SeparatorPolicy` argument,
+  TypeScript `SeparatorPolicies` as an optional third argument (#127).
+
 - **TypeScript:** `tryParse` on every identifier and in `MobilityIdParsers`, returning a
   `ParseResult<T>` (`{ ok: true, value }` or `{ ok: false, error }`) so callers get the failure
   reason without exceptions.
@@ -154,6 +162,13 @@ which requires a dated section for the version below and a matching file in
 
 ### Changed
 
+- **Breaking (all ports):** contract ids (ISO, EMI3 and DIN) are parsed under the `CONSISTENT`
+  separator policy by default: the separators are all present or all absent, as OCHP and
+  Hubject require for EMAIDs, so a mixed form such as `NL-TNMC00122045K` is now rejected with
+  the `format` reason. DIN ids follow the same parsing policy (`NL*TNM-122045*0` is rejected),
+  a choice of this library for a uniform API rather than a rule of DIN SPEC 91286. This covers every entry point that takes no policy,
+  helpers and Scala interpolators included. Pass the `LENIENT` policy to accept mixed
+  placement again. In Go, `SeparatorPolicyConsistent` is the zero value (#127).
 - **Scala, Java, PHP:** an ISO contract id whose instance is EMI3-shaped (starts with `C`)
   converts to EMI3, keeping its check digit, as TypeScript and Go already did; any other ISO
   instance is refused with the unconvertible reason. Scala gains the `ISOToEMI3` converter

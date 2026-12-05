@@ -16,6 +16,7 @@
  */
 package dev.juherr.mobilityid4j;
 
+import java.util.Objects;
 import java.util.Optional;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
@@ -28,6 +29,7 @@ public final class ContractId {
             Pattern.compile("^([A-Za-z]{2})(?:-?)([A-Za-z0-9]{3})(?:-?)([A-Za-z0-9]{9})(?:(?:-?)([A-Za-z0-9]))?$");
     private static final Pattern EMI3_FULL =
             Pattern.compile("^([A-Za-z]{2})(?:-?)([A-Za-z0-9]{3})(?:-?)([Cc][A-Za-z0-9]{8})(?:(?:-?)([A-Za-z0-9]))?$");
+    private static final Pattern ALPHANUMERIC = Pattern.compile("[A-Za-z0-9]");
     private static final Pattern DIN_FULL = Pattern.compile(
             "^([A-Za-z]{2})(?:[*-]?)([A-Za-z0-9]{3})(?:[*-]?)([A-Za-z0-9]{6})(?:(?:[*-]?)([A-Za-z0-9]))?$");
 
@@ -89,7 +91,8 @@ public final class ContractId {
     }
 
     /**
-     * Parses and validates an identifier for a specific standard.
+     * Parses and validates an identifier for a specific standard under the {@link
+     * SeparatorPolicy#CONSISTENT} separator policy, the default.
      *
      * @param standard identifier standard
      * @param raw contract ID string
@@ -97,6 +100,20 @@ public final class ContractId {
      * @throws IllegalArgumentException if parsing or validation fails
      */
     public static ContractId parseStrict(ContractIdStandard standard, String raw) {
+        return parseStrict(standard, raw, SeparatorPolicy.CONSISTENT);
+    }
+
+    /**
+     * Parses and validates an identifier for a specific standard under a separator policy.
+     *
+     * @param standard identifier standard
+     * @param raw contract ID string
+     * @param policy separator policy the input must follow
+     * @return parsed contract ID
+     * @throws IllegalArgumentException if parsing, validation or the separator policy fails
+     */
+    public static ContractId parseStrict(ContractIdStandard standard, String raw, SeparatorPolicy policy) {
+        Objects.requireNonNull(policy, "policy");
         var fullPattern = fullPattern(standard);
         var matcher = fullPattern.matcher(raw);
         if (!matcher.matches()) {
@@ -109,6 +126,12 @@ public final class ContractId {
         var instance = matcher.group(3);
         var check = matcher.group(4);
 
+        if (!followsSeparatorPolicy(raw, policy, check != null ? 3 : 2)) {
+            throw new ValidationException(
+                    raw + " does not follow the " + policy + " separator policy for " + standard.displayName(),
+                    ParseFailureReason.FORMAT);
+        }
+
         if (check != null) {
             return of(standard, country, provider, instance, check.charAt(0));
         }
@@ -116,25 +139,41 @@ public final class ContractId {
     }
 
     /**
-     * Parses and validates an identifier for a specific standard.
+     * Parses and validates an identifier for a specific standard under the {@link
+     * SeparatorPolicy#CONSISTENT} separator policy, the default.
      *
      * @param standard identifier standard
      * @param raw contract ID string
      * @return parsed contract ID, or {@code null} when invalid
      */
     public static @Nullable ContractId parse(@Nullable ContractIdStandard standard, @Nullable String raw) {
+        return parse(standard, raw, SeparatorPolicy.CONSISTENT);
+    }
+
+    /**
+     * Parses and validates an identifier for a specific standard under a separator policy.
+     *
+     * @param standard identifier standard
+     * @param raw contract ID string
+     * @param policy separator policy the input must follow
+     * @return parsed contract ID, or {@code null} when invalid
+     */
+    public static @Nullable ContractId parse(
+            @Nullable ContractIdStandard standard, @Nullable String raw, SeparatorPolicy policy) {
+        Objects.requireNonNull(policy, "policy");
         if (standard == null || raw == null) {
             return null;
         }
         try {
-            return parseStrict(standard, raw);
+            return parseStrict(standard, raw, policy);
         } catch (IllegalArgumentException e) {
             return null;
         }
     }
 
     /**
-     * Parses an identifier for a specific standard, reporting why it is invalid instead of throwing.
+     * Parses an identifier for a specific standard under the {@link SeparatorPolicy#CONSISTENT}
+     * separator policy, the default, reporting why it is invalid instead of throwing.
      *
      * @param standard identifier standard
      * @param raw contract ID string
@@ -142,7 +181,41 @@ public final class ContractId {
      *     throw
      */
     public static ParseResult<ContractId> tryParse(ContractIdStandard standard, @Nullable String raw) {
-        return ParseAttempt.attempt(raw, value -> parseStrict(standard, value));
+        return tryParse(standard, raw, SeparatorPolicy.CONSISTENT);
+    }
+
+    /**
+     * Parses an identifier for a specific standard under a separator policy, reporting why it is
+     * invalid instead of throwing.
+     *
+     * @param standard identifier standard
+     * @param raw contract ID string
+     * @param policy separator policy the input must follow
+     * @return the contract ID, or the failure {@link #parseStrict(ContractIdStandard, String,
+     *     SeparatorPolicy)} would throw
+     */
+    public static ParseResult<ContractId> tryParse(
+            ContractIdStandard standard, @Nullable String raw, SeparatorPolicy policy) {
+        Objects.requireNonNull(policy, "policy");
+        return ParseAttempt.attempt(raw, value -> parseStrict(standard, value, policy));
+    }
+
+    // The full pattern already matched, so the only non-alphanumeric characters left are separators.
+    private static boolean followsSeparatorPolicy(String raw, SeparatorPolicy policy, int positions) {
+        return switch (policy) {
+            case LENIENT -> true;
+            case CONSISTENT -> {
+                var separators = separatorsOf(raw);
+                yield separators.isEmpty()
+                        || (separators.length() == positions
+                                && separators.chars().allMatch(c -> c == separators.charAt(0)));
+            }
+            case COMPACT -> separatorsOf(raw).isEmpty();
+        };
+    }
+
+    private static String separatorsOf(String raw) {
+        return ALPHANUMERIC.matcher(raw).replaceAll("");
     }
 
     private static ContractId of(

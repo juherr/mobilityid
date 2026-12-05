@@ -64,6 +64,32 @@ final class ContractIdParser
         self::assertInstance($instanceValue, self::DIN_INSTANCE_REGEX, 'DIN SPEC 91286');
     }
 
+    /**
+     * Throws when the separators of `$contractIdString`, an input the full regex of its
+     * standard already matched, break `$policy`. A check digit adds a third separator position.
+     *
+     * @internal
+     *
+     * @throws ValidationException
+     */
+    public static function assertSeparatorPolicy(
+        string $contractIdString,
+        bool $hasCheckDigit,
+        SeparatorPolicy $policy,
+        string $standardName
+    ): void {
+        $follows = match ($policy) {
+            SeparatorPolicy::Lenient => true,
+            SeparatorPolicy::Consistent => self::hasConsistentSeparators(self::separatorsOf($contractIdString), $hasCheckDigit ? 3 : 2),
+            SeparatorPolicy::Compact => self::separatorsOf($contractIdString) === '',
+        };
+        if (! $follows) {
+            throw new ValidationException(
+                "'{$contractIdString}' does not follow the " . strtoupper($policy->value) . " separator policy for {$standardName}"
+            );
+        }
+    }
+
     public static function getIsoFullRegex(): string
     {
         return '/^'
@@ -116,6 +142,16 @@ final class ContractIdParser
     public static function computeDinCheckDigit(string $input): string
     {
         return CheckDigitDin::calculate($input);
+    }
+
+    private static function separatorsOf(string $contractIdString): string
+    {
+        return preg_replace('/[A-Za-z0-9]/', '', $contractIdString) ?? '';
+    }
+
+    private static function hasConsistentSeparators(string $separators, int $positions): bool
+    {
+        return $separators === '' || $separators === str_repeat($separators[0], $positions);
     }
 
     /**

@@ -41,8 +41,15 @@ const minContractIDLength = 4 // Keep for basic sanity check
 // NewContractID creates a new ContractID if the provided value is valid for the given standard.
 // Every failure wraps ErrInvalidContractID and the error of the failing part (an unknown
 // country also satisfies ErrInvalidCountryCode, a wrong check digit ErrInvalidCheckDigit, ...).
+// It applies the SeparatorPolicyConsistent separator policy, the default.
 func NewContractID(id string, standard ContractIDStandard) (*ContractID, error) {
-	cid, err := parseContractID(id, standard)
+	return NewContractIDWithSeparatorPolicy(id, standard, SeparatorPolicyConsistent)
+}
+
+// NewContractIDWithSeparatorPolicy parses id against the standard's format, then rejects its
+// separators when they break policy, with ReasonFormat. An unknown policy value is an error too.
+func NewContractIDWithSeparatorPolicy(id string, standard ContractIDStandard, policy SeparatorPolicy) (*ContractID, error) {
+	cid, err := parseContractID(id, standard, policy)
 	if err != nil {
 		return nil, rewrap(err, fmt.Errorf("%w: '%s': %w", ErrInvalidContractID, id, err))
 	}
@@ -51,7 +58,11 @@ func NewContractID(id string, standard ContractIDStandard) (*ContractID, error) 
 
 // parseContractID does the work of NewContractID and returns the bare error of the failing
 // part; NewContractID adds the contract id sentinel and the input once.
-func parseContractID(id string, standard ContractIDStandard) (*ContractID, error) {
+func parseContractID(id string, standard ContractIDStandard, policy SeparatorPolicy) (*ContractID, error) {
+	if !policy.known() {
+		return nil, fmt.Errorf("unknown separator policy %v", policy)
+	}
+
 	upperID := asciiUpper(id)
 
 	if len(upperID) < minContractIDLength { // Basic length check
@@ -74,6 +85,14 @@ func parseContractID(id string, standard ContractIDStandard) (*ContractID, error
 	providerIDPartStr := matches[2]
 	instanceValueStr := matches[3]
 	checkDigitStr := matches[4] // This might be empty if check digit is optional
+
+	positions := 2
+	if checkDigitStr != "" {
+		positions = 3
+	}
+	if !policy.follows(upperID, positions) {
+		return nil, fmt.Errorf("does not follow the %v separator policy for %s", policy, parser.Name())
+	}
 
 	cc, err := NewCountryCode(countryCodeStr)
 	if err != nil {
