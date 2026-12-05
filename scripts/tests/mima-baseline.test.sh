@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Exercises scripts/mima-baseline.sh against a local HTTP stub:
 #   metadata with a <release> -> prints it, exit 0; 404 -> nothing printed, exit 0;
-#   5xx, unexpected code, metadata without <release> or transport failure -> 2.
+#   a transient 429 followed by the metadata -> retried, prints the release, exit 0;
+#   persistent 429 or 5xx, unexpected code, metadata without <release> or transport failure -> 2.
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
@@ -28,15 +29,22 @@ METADATA = b"""<?xml version="1.0" encoding="UTF-8"?>
 """
 
 class Stub(BaseHTTPRequestHandler):
+    hits = {}
+
     def do_GET(self):
         mode = self.path.split("/")[1]
+        Stub.hits[mode] = Stub.hits.get(mode, 0) + 1
         body = b""
-        if mode == "ok":
+        headers = {}
+        if mode == "ok" or (mode == "rate-limited-once" and Stub.hits[mode] > 1):
             code, body = 200, METADATA
         elif mode == "not-published":
             code = 404
+        elif mode in ("rate-limited", "rate-limited-once"):
+            # Retry-After keeps curl's back-off at one second per attempt.
+            code, body, headers = 429, b"Too Many Requests", {"Retry-After": "1"}
         elif mode == "server-error":
-            code = 500
+            code, headers = 500, {"Retry-After": "1"}
         elif mode == "unexpected":
             code = 302
         elif mode == "no-release":
@@ -44,6 +52,8 @@ class Stub(BaseHTTPRequestHandler):
         else:
             code = 200
         self.send_response(code)
+        for name, value in headers.items():
+            self.send_header(name, value)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -73,6 +83,8 @@ expect() {
 base="http://127.0.0.1:${port}"
 expect 0 1.2.3 ok "${base}/ok/dev/juherr/mobilityid"
 expect 0 "" not-published "${base}/not-published/dev/juherr/mobilityid"
+expect 0 1.2.3 rate-limited-once "${base}/rate-limited-once/dev/juherr/mobilityid"
+expect 2 "" rate-limited "${base}/rate-limited/dev/juherr/mobilityid"
 expect 2 "" server-error "${base}/server-error/dev/juherr/mobilityid"
 expect 2 "" unexpected "${base}/unexpected/dev/juherr/mobilityid"
 expect 2 "" no-release "${base}/no-release/dev/juherr/mobilityid"

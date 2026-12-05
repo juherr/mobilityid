@@ -19,7 +19,7 @@ Run every command below from `scala/`.
 
 ## Toolchain
 
-- sbt 2.0.9 (`project/build.properties`, `mise.toml` `sbt = "2.0"`); the build definition is
+- sbt 2.1.2 (`project/build.properties`, `mise.toml` `sbt = "2.1.2"`); the build definition is
   Scala 3 (bare settings apply to every project, no `ThisBuild`).
 - `scalaVersion` 3.9.0, `crossScalaVersions` 2.13.18 / 3.9.0 (`build.sbt`). CI runs both
   (`.github/workflows/ci-scala.yml`). Bytecode target `-release 17`.
@@ -29,7 +29,7 @@ Run every command below from `scala/`.
   `MOBILITYID_MIMA_BASELINE` (the release MiMa compares against).
 - Test framework: specs2 4.23.0 (cross 2.13/3; specs2 5 is Scala 3 only).
 - Plugins (`project/plugins.sbt`): sbt-header 5.11.0, sbt-scalafmt 2.6.2 (`.scalafmt.conf`,
-  Scalafmt 3.11.5), sbt-scalafix 0.14.9 (`.scalafix.conf`), sbt-mima-plugin 1.2.1, sbt-pgp 2.3.2.
+  Scalafmt 3.11.5), sbt-scalafix 0.14.10 (`.scalafix.conf`), sbt-mima-plugin 1.2.1, sbt-pgp 2.4.0.
 
 ## Commands
 
