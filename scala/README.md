@@ -25,7 +25,7 @@ Maven coordinates moved to the `dev.juherr.mobilityid` group shared with `mobili
 
 This Scala codebase lives under `scala/` in the monorepo. Run every command from `scala/`.
 
-- Build tool: sbt `2.0.9` (`project/build.properties`, `mise.toml`). sbt 2 runs a command
+- Build tool: sbt `2.1.2` (`project/build.properties`, `mise.toml`). sbt 2 runs a command
   sequence from one quoted argument (`sbt "a; b"`); the scripts use `sbt --server --batch` so
   that every invocation runs in a fresh JVM and sees the current environment.
 - Scala versions: `2.13.18` and `3.9.0` (`build.sbt`); `sbt +test` runs both.
