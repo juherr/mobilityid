@@ -2,7 +2,8 @@
 # Prints the last release of the Scala artifacts on Maven Central (the <release> entry of the
 # mobilityid_3 maven-metadata.xml), the MOBILITYID_MIMA_BASELINE the Scala build compares against.
 # Exit 0: the release was printed, or nothing is published yet (HTTP 404) and nothing is printed.
-# Exit 2: Central could not be questioned or answered something unexpected. Callers must not read 2
+# Exit 2: Central could not be questioned or answered something unexpected, after curl's retries
+#         of transient answers (429, 5xx, timeouts). Callers must not read 2
 #         as "no baseline": skipping the compatibility check on a transport failure would hide a break.
 set -euo pipefail
 
@@ -12,8 +13,11 @@ url="${base_url}/mobilityid_3/maven-metadata.xml"
 body=$(mktemp)
 trap 'rm -f "${body}"' EXIT
 curl_status=0
-http_code=$(curl --connect-timeout 5 --max-time 10 --silent --output "${body}" \
-  --write-out '%{http_code}' "${url}") || curl_status=$?
+# --retry covers what curl deems transient (timeouts, 408, 429, 5xx) and honours Retry-After:
+# Central rate-limits CI runners with 429. --max-time bounds each attempt, --retry-max-time
+# stops starting new ones; the last answer still goes through the checks below.
+http_code=$(curl --connect-timeout 5 --max-time 10 --retry 3 --retry-max-time 30 --silent \
+  --output "${body}" --write-out '%{http_code}' "${url}") || curl_status=$?
 if [[ "${curl_status}" -ne 0 ]]; then
   echo "Maven Central is unreachable (curl exit ${curl_status}): ${url}" >&2
   exit 2
