@@ -45,7 +45,7 @@ final readonly class CountryCode implements \Stringable
 
     public static function isValid(string $countryCode): bool
     {
-        if (preg_match('/^' . self::REGEX . '$/', $countryCode) !== 1) {
+        if (preg_match('/^' . self::REGEX . '$/D', $countryCode) !== 1) {
             return false;
         }
 

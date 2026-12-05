@@ -87,6 +87,15 @@ which requires a dated section for the version below and a matching file in
 
 ### Fixed
 
+- **PHP:** identifiers followed by a newline (`"NL-TNM-000122045-U\n"`, `"+49*810*000\n"`,
+  `"TNM\n"`) are rejected like in the other ports. A bare PCRE `$` also matched before a final
+  `\n`, so some factories kept the newline in the value (`ProviderId`, `OperatorIdIso`,
+  `OperatorIdDin`, `PhoneCountryCode`, power outlet ids), others dropped it silently (EVSE
+  ids, contract ids under `SeparatorPolicy::Lenient`, `PartyId::parse`), and `CountryCode::of`
+  threw a `League\ISO3166` exception instead of a `ValidationException`. Every anchored
+  pattern now uses the `D` modifier, including the strings returned by
+  `ContractIdParser::get{Iso,Emi3,Din}FullRegex()` and `EvseIdParser::get{Iso,Din}EvseIdRegex()`
+  (#131).
 - **Scala, Java, TypeScript, PHP:** ISO EVSE ids with a lowercase `e` id type
   (`fr*55c*e84400*svg*1`) are accepted like the rest of the id already was, and still render
   `FR*55C*E84400*SVG*1`; they used to be rejected because only that letter was matched

@@ -59,6 +59,6 @@ final readonly class ProviderId implements \Stringable
 
     private static function isValidPartyCode(string $partyCode): bool
     {
-        return preg_match('/^' . self::PARTY_CODE_REGEX . '$/', $partyCode) === 1;
+        return preg_match('/^' . self::PARTY_CODE_REGEX . '$/D', $partyCode) === 1;
     }
 }

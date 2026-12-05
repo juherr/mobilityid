@@ -62,7 +62,7 @@ final readonly class EvseIdIso extends AbstractEvseId implements Iso
 
         // Scala validates the power outlet id as given, ([A-Za-z0-9*]{1,31}); the `E` id type is added
         // by the renderer, so a leading `E` given here belongs to the power outlet id.
-        $regex = '/^' . EvseIdParser::getIsoPowerOutletIdRegex() . '$/';
+        $regex = '/^' . EvseIdParser::getIsoPowerOutletIdRegex() . '$/D';
         if (preg_match($regex, $normalizedPowerOutletId) !== 1) {
             throw new ValidationException(
                 "'" . self::ID_TYPE . $normalizedPowerOutletId . "' is not a valid ISO Power Outlet ID",

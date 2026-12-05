@@ -67,7 +67,7 @@ final readonly class EvseIdDin extends AbstractEvseId implements Din
             );
         }
 
-        $regex = '/^' . EvseIdParser::getDinPowerOutletIdRegex() . '$/'; // Need to validate the powerOutletId separately
+        $regex = '/^' . EvseIdParser::getDinPowerOutletIdRegex() . '$/D'; // Need to validate the powerOutletId separately
         if (preg_match($regex, $powerOutletId) !== 1) {
             throw new ValidationException(
                 "'{$powerOutletId}' is not a valid DIN Power Outlet ID",
@@ -98,7 +98,7 @@ final readonly class EvseIdDin extends AbstractEvseId implements Din
             return ParseFailureReason::Format;
         }
         [$country, $operator] = $segments;
-        if (preg_match('/^\+?[0-9]{4,}$/', $country) === 1 || preg_match('/^[0-9]{7,}$/', $operator) === 1) {
+        if (preg_match('/^\+?[0-9]{4,}$/D', $country) === 1 || preg_match('/^[0-9]{7,}$/D', $operator) === 1) {
             return ParseFailureReason::Format;
         }
         if (! PhoneCountryCode::isValid($country)) {

@@ -24,8 +24,8 @@ namespace Juherr\MobilityId;
 
 final readonly class PartyId implements \Stringable
 {
-    private const string PARTY_CODE_REGEX = '/^([A-Za-z0-9]{3})$/';
-    private const string PARTY_ID_REGEX = '/^([A-Za-z]{2})[-*]?([A-Za-z0-9]{3})$/';
+    private const string PARTY_CODE_REGEX = '/^([A-Za-z0-9]{3})$/D';
+    private const string PARTY_ID_REGEX = '/^([A-Za-z]{2})[-*]?([A-Za-z0-9]{3})$/D';
 
     public function __construct(
         public CountryCode|PhoneCountryCode $countryCode,

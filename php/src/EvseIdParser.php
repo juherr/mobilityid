@@ -51,7 +51,7 @@ final class EvseIdParser
                . self::getDinOperatorCodeRegex()
                . '\*'
                . self::getDinPowerOutletIdRegex()
-               . '$/';
+               . '$/D';
     }
 
     // EVSE ID ISO Format
@@ -80,6 +80,6 @@ final class EvseIdParser
                . '\*?' // Separator is optional
                . '[Ee]' // IdType, case-insensitive like the rest of the id; rendering uses ID_TYPE
                . self::getIsoPowerOutletIdRegex()
-               . '$/';
+               . '$/D';
     }
 }

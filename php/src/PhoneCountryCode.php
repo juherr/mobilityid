@@ -37,7 +37,7 @@ final readonly class PhoneCountryCode implements \Stringable
 
     public static function isValid(string $phoneCountryCode): bool
     {
-        return preg_match('/^' . self::REGEX . '$/', $phoneCountryCode) === 1; // Anchors added for validation
+        return preg_match('/^' . self::REGEX . '$/D', $phoneCountryCode) === 1; // Anchors added for validation
     }
 
     public static function of(string $phoneCountryCode): self
