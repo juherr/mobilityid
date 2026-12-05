@@ -27,8 +27,9 @@ and status are in `README.md`. Run every command below from `go/`.
   `go vet`, `go test -race -cover`, `govulncheck` (`go run …@vX`, version annotated for Renovate).
 - When the CI matrix gains a Go version, check golangci-lint reads it: an older binary fails with
   `export data version N is greater than maximum supported version M` (2.13 vs Go 1.27.2, fixed by 2.15).
-- Releases: the common `Release` workflow (`.github/workflows/release.yml`, job `Preflight Go`)
-  creates the signed `go/vX.Y.Z` tag on the released commit; the version follows the common
+- Releases: the common `Release` workflow (`.github/workflows/release.yml`) runs the Go gates in
+  its `Preflight Go` job, then its `finalize` job creates the signed `go/vX.Y.Z` tag (and, with
+  0.2.0, the retract-only `go/v1.1.1`) on the released commit; the version follows the common
   `vX.Y.Z` line of the repository (never pick a Go-only number). `go.mod` retracts `v0.1.0` and
   `[v1.0.0, v1.1.1]` (see `README.md`); `scripts/tests/retract.test.sh` proves `@latest`
   resolves to the released version and runs in CI and in the preflight.
