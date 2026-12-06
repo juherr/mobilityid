@@ -31,9 +31,12 @@ and status are in `README.md`. Run every command below from `go/`.
   its `Preflight Go` job, then its `finalize` job creates the signed `go/vX.Y.Z` tag (and, with
   0.2.0, the retract-only `go/v1.1.1`) on the released commit; the version follows the common
   `vX.Y.Z` line of the repository (never pick a Go-only number). `go.mod` retracts `v0.1.0` and
-  `[v1.0.0, v1.1.1]` (see `README.md`); `scripts/tests/retract.test.sh` replays the 0.2.0
-  proxy state (fixed `v0.2.0` fixture) and proves `@latest` resolves to `v0.2.0` once
-  `go/v1.1.1` exists; it runs in CI and in the preflight, but does not cover later versions.
+  `[v1.0.0, v1.1.1]` (see `README.md`); `scripts/tests/retract.test.sh <X.Y.Z>` replays the proxy
+  state with the given version added (`v0.1.0`, phantom `v1.0.0`/`v1.1.0`, retract-only `v1.1.1`,
+  `v0.2.0`), fails when `go.mod` retracts that version, and proves `go list -m -versions` lists
+  only `v0.2.0` and it, and `@latest` selects the highest non-retracted release (a prerelease
+  is not `@latest` while `v0.2.0` exists). The preflight passes `RELEASE_VERSION`; CI passes the latest dated
+  `CHANGELOG.md` section.
 
 ## Commands
 

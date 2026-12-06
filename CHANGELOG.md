@@ -140,7 +140,7 @@ which requires a dated section for the version below and a matching file in
   module proxy.golang.org synthesized from the 2021 Scala root tag. `go.mod` now retracts
   `v0.1.0` and `[v1.0.0, v1.1.1]`; the retract-only tag `go/v1.1.1` carries these directives so
   that `@latest` resolves to the released version (`go/scripts/tests/retract.test.sh` proves it
-  against a file-based proxy). `go list -m -versions` hides the retracted versions.
+  against a file-based proxy for the version being released, and refuses a retracted one). `go list -m -versions` hides the retracted versions.
 - **TypeScript:** `CountryCode` accepted 30 CLDR region codes that ISO 3166-1 does not assign
   (`EU`, `UK`, `XK`, `SU`, `YU`, ...) because it validated through `Intl.DisplayNames`, whose
   answer also varied with the ICU data of the running Node. The list is now generated from the

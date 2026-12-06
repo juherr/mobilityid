@@ -222,7 +222,7 @@ jobs:
         run: go test -race -cover ./...
 
       - name: Check the retract directives repair `@latest`
-        run: scripts/tests/retract.test.sh
+        run: scripts/tests/retract.test.sh "${RELEASE_VERSION}"
 
       - name: Vulnerability check
         # renovate: datasource=go depName=golang.org/x/vuln

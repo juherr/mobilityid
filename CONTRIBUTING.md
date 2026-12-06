@@ -234,7 +234,10 @@ resolving to the phantom `v1.1.0`. `go/go.mod` therefore retracts `v0.1.0` and
 `[v1.0.0, v1.1.1]`, and a **retract-only tag `go/v1.1.1`** must exist on a commit carrying that
 `go.mod`. Once it does, `@latest` resolves to the highest non-retracted version (`v0.2.0` at the
 first common release) and `go list -m -versions` hides the retracted ones
-(`go/scripts/tests/retract.test.sh` proves this against a file-based proxy).
+(`go/scripts/tests/retract.test.sh <X.Y.Z>` proves this against a file-based proxy holding the
+known versions plus the given one, and fails when `go.mod` retracts the given version; the
+`Release` preflight runs it with the version being released, CI with the latest dated
+`CHANGELOG.md` section).
 
 The tag is a one-off: the `Release` workflow creates it with the `0.2.0` release only
 (`scripts/create-release-tags.sh`), signed, on the released commit next to `v0.2.0` and

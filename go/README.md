@@ -132,5 +132,6 @@ entry points.
   -fuzztime=30s`.
 - **Releases:** the common `Release` workflow (`../.github/workflows/release.yml`) runs the same
   gates plus `scripts/tests/retract.test.sh` (a file-based module proxy proving the `retract`
-  directives make `@latest` resolve to the released version) in a `Preflight Go` job, then
+  directives make `@latest` resolve to the highest non-retracted release for the version being
+  released, and refusing a version `go.mod` retracts) in a `Preflight Go` job, then
   creates the signed `go/vX.Y.Z` tag next to `vX.Y.Z`; see `CONTRIBUTING.md`.
