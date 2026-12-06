@@ -251,20 +251,24 @@ directives stay in `go.mod` forever: a later release must not drop them.
 
 ### External verification
 
-After a release, prove every implementation from a **clean consumer** (a throw-away directory
-outside this repository, no local repositories or caches configured), then tick the checklist in
-the release issue:
+After a release, prove every implementation, then tick the checklist in the release issue. Run
+the git tag commands and `scripts/check-central-release.sh` from an up-to-date **checkout** of
+this repository (`git fetch --tags origin` first); install and compile the packages from a
+**clean consumer** (a throw-away directory outside this repository, no local repositories or
+caches configured):
 
-- **Tags:** `git rev-list -n 1 vX.Y.Z` and `git rev-list -n 1 go/vX.Y.Z` print the same commit;
-  `git tag --verify vX.Y.Z` and `git tag --verify go/vX.Y.Z` succeed (for `0.2.0`, the same
-  holds for `go/v1.1.1`).
-- **Scala:** `scripts/check-central-release.sh X.Y.Z --no-module mobilityid_2.13 mobilityid_3
-  mobilityid-interpolators_2.13 mobilityid-interpolators_3` reports every payload visible; an sbt
-  project with `libraryDependencies += "dev.juherr.mobilityid" %% "mobilityid" % "X.Y.Z"`
-  compiles and runs `ContractId[ISO]("NL-TNM-000122045")` on Scala 2.13 and 3.
-- **Java:** `scripts/check-central-release.sh X.Y.Z mobilityid4j` reports the artifact visible; a
-  Gradle project with `implementation("dev.juherr.mobilityid:mobilityid4j:X.Y.Z")` parses a
-  contract id (`java/scripts/verify-consumer.sh` is the model).
+- **Tags** (checkout): `git rev-list -n 1 vX.Y.Z` and `git rev-list -n 1 go/vX.Y.Z` print the
+  same commit; `git tag --verify vX.Y.Z` and `git tag --verify go/vX.Y.Z` succeed (for `0.2.0`,
+  the same holds for `go/v1.1.1`).
+- **Scala:** in the checkout, `scripts/check-central-release.sh X.Y.Z --no-module mobilityid_2.13
+  mobilityid_3 mobilityid-interpolators_2.13 mobilityid-interpolators_3` reports every payload
+  visible; in the clean consumer, an sbt project with
+  `libraryDependencies += "dev.juherr.mobilityid" %% "mobilityid" % "X.Y.Z"` compiles and runs
+  `ContractId[ISO]("NL-TNM-000122045")` on Scala 2.13 and 3.
+- **Java:** in the checkout, `scripts/check-central-release.sh X.Y.Z mobilityid4j` reports the
+  artifact visible; in the clean consumer, a Gradle project with
+  `implementation("dev.juherr.mobilityid:mobilityid4j:X.Y.Z")` parses a contract id
+  (`java/scripts/verify-consumer.sh` is the model).
 - **Go:** `go list -m -versions mobilityid.juherr.dev/go` lists `vX.Y.Z` and no retracted
   version; `go get mobilityid.juherr.dev/go/mobilityid@latest` in a fresh module selects
   `vX.Y.Z`; a `main` package importing `mobilityid.juherr.dev/go/mobilityid` builds and runs.
