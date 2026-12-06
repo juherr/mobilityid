@@ -8,7 +8,7 @@ which requires a dated section for the version below and a matching file in
 
 ## [Unreleased]
 
-## [0.2.0] - 2026-12-05
+## [0.2.0] - 2026-12-06
 
 ### Added
 
