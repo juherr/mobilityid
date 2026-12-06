@@ -66,6 +66,16 @@ jobs:
       - name: Test
         run: go test -race -cover ./...
 
+      - name: Check the retract directives repair `@latest`
+        # Against the version of the latest dated CHANGELOG section (the last or next release).
+        run: |
+          version="$(sed -nE '/^## \[([^]]+)\] - [0-9]{4}-[0-9]{2}-[0-9]{2}$/{s//\1/p;q;}' ../CHANGELOG.md)"
+          if [[ -z "${version}" ]]; then
+            echo "No dated '## [X.Y.Z] - YYYY-MM-DD' section in CHANGELOG.md" >&2
+            exit 1
+          fi
+          scripts/tests/retract.test.sh "${version}"
+
       - name: Vulnerability check
         # renovate: datasource=go depName=golang.org/x/vuln
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
