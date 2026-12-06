@@ -232,8 +232,9 @@ existed (empty modules). Because the `go` command reads `retract` directives fro
 known version, a retraction shipped only in `go/v0.2.0` would be ignored and `@latest` would keep
 resolving to the phantom `v1.1.0`. `go/go.mod` therefore retracts `v0.1.0` and
 `[v1.0.0, v1.1.1]`, and a **retract-only tag `go/v1.1.1`** must exist on a commit carrying that
-`go.mod`. Once it does, `@latest` resolves to the highest non-retracted version (`v0.2.0` at the
-first common release) and `go list -m -versions` hides the retracted ones
+`go.mod`. Once it does, `@latest` resolves to the highest non-retracted release version (`v0.2.0`
+at the first common release; a prerelease such as `v0.3.0-rc.1` is selected only when no
+release version is left, so it does not replace `v0.2.0`) and `go list -m -versions` hides the retracted ones
 (`go/scripts/tests/retract.test.sh <X.Y.Z>` proves this against a file-based proxy holding the
 known versions plus the given one, and fails when `go.mod` retracts the given version; the
 `Release` preflight runs it with the version being released, CI with the latest dated
@@ -274,7 +275,8 @@ caches configured):
   (`java/scripts/verify-consumer.sh` is the model).
 - **Go:** `go list -m -versions mobilityid.juherr.dev/go` lists `vX.Y.Z` and no retracted
   version; `go get mobilityid.juherr.dev/go/mobilityid@latest` in a fresh module selects
-  `vX.Y.Z`; a `main` package importing `mobilityid.juherr.dev/go/mobilityid` builds and runs.
+  `vX.Y.Z` (for a prerelease `X.Y.Z-rc.N`, it selects the highest release version instead, e.g.
+  `v0.2.0`, and `@vX.Y.Z-rc.N` must be requested explicitly); a `main` package importing `mobilityid.juherr.dev/go/mobilityid` builds and runs.
 - **PHP:** `composer require juherr/mobility-id:X.Y.Z` in an empty project resolves from
   Packagist (not from a VCS repository) and `Juherr\MobilityId\ContractIdIso::of(...)` runs.
 - **TypeScript:** `npm view @juherr/mobilityid@X.Y.Z dist.attestations` shows the provenance
